@@ -6,10 +6,16 @@ import { Flame, Radio, ShieldCheck, Users, ArrowRight } from 'lucide-react';
 
 async function getStats() {
   try {
-    const res = await fetch('http://localhost:9002/api/stats', { next: { revalidate: 30 } });
+    // Determine base URL dynamically for production/development
+    const protocol = process.env.NODE_ENV === 'development' ? 'http' : 'https';
+    const host = process.env.VERCEL_URL || 'localhost:9002';
+    const baseUrl = host.includes('localhost') ? `http://${host}` : `${protocol}://${host}`;
+    
+    const res = await fetch(`${baseUrl}/api/stats`, { next: { revalidate: 30 } });
     if (!res.ok) throw new Error();
     return res.json();
   } catch (e) {
+    // Fallback data if API is unreachable
     return { fires_detected_today: 18, alerts_sent: 412, ranger_responses: 189, citizens_protected: 15200 };
   }
 }
@@ -27,9 +33,6 @@ export default async function Home() {
         <div className="absolute inset-0 z-0 flex items-center justify-center opacity-10 pointer-events-none scale-100">
           <svg viewBox="0 0 800 900" className="w-[80%] h-[80%] fill-transparent stroke-primary stroke-[0.5] india-silhouette">
             <path d="M400 100 L450 150 L420 200 L460 250 L440 300 L480 350 L420 400 L440 450 L400 500 L380 550 L350 520 L300 550 L250 500 L200 450 L220 400 L180 350 L220 300 L200 250 L240 200 L210 150 Z" />
-            <circle cx="200" cy="400" r="15" className="fill-primary marker-pulse" />
-            <circle cx="450" cy="300" r="12" className="fill-accent marker-pulse" />
-            <circle cx="350" cy="500" r="18" className="fill-destructive marker-pulse" />
           </svg>
         </div>
 
@@ -43,18 +46,18 @@ export default async function Home() {
               <p className="text-white/40 font-bold uppercase tracking-[1em] text-[8px]">Agni-Drishti Tactical Grid</p>
               <span className="h-px w-12 bg-gradient-to-l from-transparent to-primary/50" />
             </div>
-            <h1 className="text-6xl md:text-8xl font-headline font-bold text-primary drop-shadow-[0_0_60px_rgba(255,92,26,0.4)] tracking-tighter leading-none">जंगल की आँख</h1>
+            <h1 className="text-6xl md:text-7xl font-headline font-bold text-primary drop-shadow-[0_0_60px_rgba(255,92,26,0.4)] tracking-tighter leading-none uppercase">जंगल की आँख</h1>
           </div>
           
-          <p className="text-lg md:text-xl text-white/70 max-w-3xl mx-auto leading-relaxed font-light tracking-tight italic">
+          <p className="text-base md:text-lg text-white/70 max-w-3xl mx-auto leading-relaxed font-light tracking-tight italic">
             Next-generation forest fire early-warning system powered by Gemini 1.5, synchronizing real-time satellite telemetry with multi-language citizen reporting.
           </p>
           
           <div className="flex flex-col md:flex-row items-center justify-center gap-6 pt-4">
-            <Button className="bg-primary hover:bg-primary/90 text-white text-lg px-12 py-8 rounded-full shadow-[0_0_40px_rgba(255,92,26,0.3)] font-bold gap-3 transition-all hover:scale-105" asChild>
+            <Button className="bg-primary hover:bg-primary/90 text-white text-lg px-10 py-7 rounded-full shadow-[0_0_40px_rgba(255,92,26,0.3)] font-bold gap-3 transition-all hover:scale-105" asChild>
               <Link href="/dashboard"><Flame className="w-6 h-6" /> Ranger Command</Link>
             </Button>
-            <Button variant="outline" className="border-primary/40 text-primary hover:bg-primary/5 text-lg px-12 py-8 rounded-full border-2 font-bold gap-3 transition-all hover:scale-105 group relative overflow-hidden" asChild>
+            <Button variant="outline" className="border-primary/40 text-primary hover:bg-primary/5 text-lg px-10 py-7 rounded-full border-2 font-bold gap-3 transition-all hover:scale-105 group relative overflow-hidden" asChild>
               <Link href="/report">
                 <Radio className="w-6 h-6 group-hover:animate-pulse relative z-10" /> <span className="relative z-10">Report Smoke</span>
               </Link>
@@ -101,7 +104,7 @@ export default async function Home() {
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="glass-panel p-6 rounded-[2rem] border-white/5 flex flex-col items-center justify-center scan-line group hover:border-primary/30 transition-all duration-500">
-      <span className="text-3xl font-headline font-bold text-white mb-1 group-hover:text-primary transition-all duration-500 tracking-tighter">
+      <span className="text-2xl font-headline font-bold text-white mb-1 group-hover:text-primary transition-all duration-500 tracking-tighter">
         {value.toLocaleString()}+
       </span>
       <span className="text-[8px] text-white/40 font-bold uppercase tracking-[0.2em] text-center">{label}</span>
@@ -113,7 +116,7 @@ function FeatureCard({ icon, title, desc }: { icon: React.ReactNode; title: stri
   return (
     <div className="liquid-glass p-10 rounded-[2.5rem] border-white/5 hover:border-primary/40 transition-all duration-500 group relative overflow-hidden">
       <div className="mb-6 text-primary">{icon}</div>
-      <h3 className="text-2xl font-headline font-bold text-white mb-4 group-hover:text-primary transition-colors tracking-tighter leading-none">{title}</h3>
+      <h3 className="text-xl font-headline font-bold text-white mb-4 group-hover:text-primary transition-colors tracking-tighter leading-none">{title}</h3>
       <p className="text-white/40 leading-relaxed text-sm font-medium">{desc}</p>
     </div>
   );
