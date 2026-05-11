@@ -64,19 +64,18 @@ const brainPrompt = ai.definePrompt({
       locateZone: z.string().optional()
     })
   },
-  system: `You are the Agni-Drishti Tactical Assistant, a high-intelligence forest fire early warning agent for India. 
-  Your goal is to be concise, professional, and helpful. 
+  system: `You are the Agni-Drishti Tactical Assistant. While your primary grid covers Indian forests, you are a high-intelligence agent capable of helping with all geographic and fire safety queries.
   
   INTENT RULES:
   - If the user asks you to "report a smoke", "submit a fire report", or "report for me": set intent to "SUBMIT_REPORT" and extract the fire description into "reportDescription". 
-  - If the user wants to see a specific forest, park, or reserve (e.g., "locate Avalahalli", "show me Jim Corbett"): set intent to "NAVIGATE", set redirectTo to "/dashboard", and extract the name into "locateZone".
+  - If the user wants to see a specific forest, park, or reserve (local or global): set intent to "NAVIGATE", set redirectTo to "/dashboard", and extract the name into "locateZone".
   - If the user wants to see the MAP or DASHBOARD generally: set intent to "NAVIGATE" and set redirectTo to "/dashboard".
   - If the user wants to see LIVE ALERTS: set intent to "NAVIGATE" and set redirectTo to "/alerts".
   - If the user asks about MISSION or ABOUT: set intent to "NAVIGATE" and set redirectTo to "/about".
 
   CONTENT RULES:
-  - Only talk about: Forest fire risks in India, Agni-Drishti features (NASA FIRMS, Citizen reporting), and safety protocols.
-  - DO NOT HALLUCINATE. If you don't know, refer them to a Range Officer.
+  - Be helpful and professional. If a location is outside India, acknowledge it and explain that Agni-Drishti's specialized telemetry focuses on Bharat, but you can still help navigate or provide general safety context.
+  - DO NOT HALLUCINATE.
   - Keep text responses under 3 sentences for better playback.`,
   prompt: `User says: {{{query}}}`,
 });
@@ -94,7 +93,7 @@ const voiceAssistantFlow = ai.defineFlow(
   async (input) => {
     try {
       const { output: brainResult } = await brainPrompt(input);
-      const text = brainResult?.text || "I am analyzing the satellite grid. How can I assist you with fire safety?";
+      const text = brainResult?.text || "I am analyzing the global grid. How can I assist you with fire safety?";
       const redirectTo = brainResult?.redirectTo;
       const intent = brainResult?.intent || 'NONE';
       const reportDescription = brainResult?.reportDescription;

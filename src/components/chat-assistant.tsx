@@ -82,7 +82,7 @@ export function ChatAssistant() {
       const successMsg: Message = {
         id: Date.now().toString(),
         role: 'assistant',
-        content: `Mission Accomplished. I've successfully locked your GPS coordinates and submitted the report to the nearest Range Officer.`,
+        content: `Tactical link established. I've successfully locked your GPS coordinates and submitted the SITREP to the Ranger Command Grid.`,
         timestamp: new Date(),
         isAction: true
       };
@@ -132,7 +132,6 @@ export function ChatAssistant() {
         audioRef.current.play().catch(err => console.warn("Audio playback blocked", err));
       }
 
-      // Handle Redirect Intent with potential location query
       if (result.redirectTo) {
         let finalPath = result.redirectTo;
         if (result.locateZone && result.redirectTo === '/dashboard') {
@@ -144,7 +143,6 @@ export function ChatAssistant() {
         }, 1500);
       }
 
-      // Handle Autonomous Report Intent
       if (result.intent === 'SUBMIT_REPORT' && result.reportDescription) {
         await executeReportAction(result.reportDescription);
       }
@@ -181,10 +179,10 @@ export function ChatAssistant() {
       </div>
 
       {isOpen && (
-        <div className="fixed bottom-24 right-8 w-[85vw] max-w-[360px] h-[520px] z-[90] flex flex-col liquid-glass rounded-[2rem] border-primary/20 shadow-2xl animate-in slide-in-from-bottom-10 fade-in duration-500 overflow-hidden">
-          <header className="p-4 border-b border-white/5 bg-primary/10 flex items-center justify-between shrink-0">
+        <div className="fixed bottom-24 right-8 w-[85vw] max-w-[360px] h-[520px] z-[90] flex flex-col liquid-glass rounded-[2.5rem] border-white/5 shadow-2xl animate-in slide-in-from-bottom-10 fade-in duration-500 overflow-hidden">
+          <header className="p-5 border-b border-white/5 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center border border-primary/30">
+              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
                 <Sparkles className="w-4 h-4 text-primary animate-pulse" />
               </div>
               <div>
@@ -195,82 +193,82 @@ export function ChatAssistant() {
             <button onClick={clearChat} className="text-white/20 hover:text-destructive transition-colors p-2"><Trash2 className="w-3 h-3" /></button>
           </header>
 
-          <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+          <ScrollArea className="flex-1 p-5" ref={scrollRef}>
             <div className="space-y-4">
               {messages.length === 0 && (
-                <div className="text-center py-16 space-y-3 opacity-20">
-                  <Bot className="w-10 h-10 mx-auto text-primary" />
-                  <p className="text-[8px] font-bold uppercase tracking-[0.2em] max-w-[180px] mx-auto leading-relaxed">
-                    Command established. Try: "Locate Avalahalli forest."
+                <div className="text-center py-20 space-y-4 opacity-20">
+                  <Bot className="w-12 h-12 mx-auto text-primary" />
+                  <p className="text-[9px] font-bold uppercase tracking-[0.2em] max-w-[200px] mx-auto leading-relaxed">
+                    Command established. How can I assist with forest intelligence today?
                   </p>
                 </div>
               )}
               {messages.map((msg) => (
                 <div key={msg.id} className={cn(
-                  "flex flex-col max-w-[90%] gap-1.5",
+                  "flex flex-col max-w-[92%] gap-1.5",
                   msg.role === 'user' ? "ml-auto items-end" : "items-start"
                 )}>
                   <div className={cn(
-                    "p-3 rounded-2xl text-[10px] leading-relaxed shadow-lg",
+                    "p-4 rounded-2xl text-[11px] leading-relaxed shadow-xl",
                     msg.role === 'user' 
                       ? "bg-primary text-white rounded-tr-none" 
-                      : "liquid-glass border-white/10 text-white/90 rounded-tl-none backdrop-blur-3xl"
+                      : "bg-white/5 border border-white/10 text-white/90 rounded-tl-none backdrop-blur-3xl"
                   )}>
                     {msg.content}
                     
                     {msg.isAction && (
-                      <div className="mt-2 flex items-center gap-2 text-primary font-bold">
-                        <ShieldCheck className="w-3 h-3" />
-                        <span className="text-[8px] uppercase tracking-widest">Incident Logged</span>
+                      <div className="mt-3 flex items-center gap-2 text-primary font-bold">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span className="text-[8px] uppercase tracking-widest">Action Verified</span>
                       </div>
                     )}
 
                     {msg.redirectTo && (
-                      <div className="mt-2 p-1.5 bg-white/5 rounded-lg border border-white/10 flex items-center justify-between">
-                        <span className="text-[8px] font-bold text-primary uppercase">Guiding to Map...</span>
-                        <ArrowRight className="w-2.5 h-2.5 text-primary animate-pulse" />
+                      <div className="mt-3 p-2 bg-white/5 rounded-xl border border-white/10 flex items-center justify-between">
+                        <span className="text-[8px] font-bold text-primary uppercase">Guiding Interface...</span>
+                        <ArrowRight className="w-3 h-3 text-primary animate-pulse" />
                       </div>
                     )}
                   </div>
-                  <span className="text-[5px] text-white/20 font-bold uppercase tracking-widest px-1">
+                  <span className="text-[6px] text-white/20 font-bold uppercase tracking-widest px-1">
                     {msg.role === 'user' ? 'Local' : 'Agni Intel'} • {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
               ))}
               {isThinking && (
                 <div className="flex items-start gap-2">
-                  <div className="liquid-glass p-3 rounded-2xl rounded-tl-none flex items-center gap-2 border-white/10">
-                    <Loader2 className="w-2.5 h-2.5 text-primary animate-spin" />
-                    <span className="text-[7px] font-bold text-primary uppercase tracking-widest animate-pulse">Processing...</span>
+                  <div className="bg-white/5 p-4 rounded-2xl rounded-tl-none flex items-center gap-3 border border-white/10">
+                    <Loader2 className="w-3 h-3 text-primary animate-spin" />
+                    <span className="text-[8px] font-bold text-primary uppercase tracking-widest animate-pulse">Processing...</span>
                   </div>
                 </div>
               )}
               {isExecuting && (
-                <div className="flex flex-col items-center gap-2 w-full py-4 animate-in fade-in zoom-in-95">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 animate-pulse">
-                    <MapPin className="w-4 h-4 text-primary" />
+                <div className="flex flex-col items-center gap-3 w-full py-6 animate-in fade-in zoom-in-95">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 animate-pulse">
+                    <MapPin className="w-5 h-5 text-primary" />
                   </div>
-                  <span className="text-[7px] font-bold text-primary uppercase tracking-[0.3em] animate-pulse">Locking GPS & Submitting...</span>
+                  <span className="text-[8px] font-bold text-primary uppercase tracking-[0.3em] animate-pulse text-center px-4">Locking GPS & Reporting to Grid...</span>
                 </div>
               )}
             </div>
           </ScrollArea>
 
-          <form onSubmit={handleSend} className="p-4 bg-black/40 backdrop-blur-3xl border-t border-white/5 shrink-0">
+          <form onSubmit={handleSend} className="p-5 bg-black/40 backdrop-blur-3xl border-t border-white/5 shrink-0">
             <div className="relative group">
               <Input 
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Type tactical command..."
-                className="bg-white/5 border-none text-white rounded-full pr-10 h-10 text-[9px] font-medium placeholder:text-white/20 focus:ring-0 transition-all shadow-inner"
+                placeholder="Command input..."
+                className="bg-white/5 border-none text-white rounded-full pr-12 h-11 text-[10px] font-medium placeholder:text-white/20 focus:ring-0 transition-all shadow-inner"
                 disabled={isThinking || isExecuting}
               />
               <button 
                 type="submit"
                 disabled={!input.trim() || isThinking || isExecuting}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center disabled:opacity-30 disabled:grayscale transition-all hover:scale-105"
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center disabled:opacity-30 disabled:grayscale transition-all hover:scale-105 active:scale-95"
               >
-                <Send className="w-3 h-3" />
+                <Send className="w-3.5 h-3.5" />
               </button>
             </div>
           </form>
