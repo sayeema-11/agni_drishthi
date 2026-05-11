@@ -5,17 +5,17 @@ AI-powered forest fire early warning system for India. Integrates NASA FIRMS sat
 ## 🚀 Deployment Instructions
 
 ### 1. GitHub CI/CD
-This project includes a `.github/workflows/nextjs.yml` file. When you push to GitHub, it will automatically run a build check. Ensure you have run `npm install` at least once locally to generate a `package-lock.json` if you plan to use `npm ci`, otherwise the workflow is configured to use `npm install`.
+This project includes a `.github/workflows/nextjs.yml` file. When you push to GitHub, it will automatically run a build check. The workflow is now optimized to use `npm install` so it will work even if your initial upload is missing a `package-lock.json`.
 
 ### 2. Vercel (FIXING 404 ERRORS)
-If you see a 404 error, it is likely because the **Environment Variables** are missing. Vercel needs these to build correctly.
+If you see a 404 error on Vercel after deployment, it is almost certainly because the **Environment Variables** are missing. Vercel requires these to build the pages correctly.
 
 1. **Import to Vercel**: Connect your GitHub repo.
-2. **Add Environment Variables**: In Vercel Project Settings, add these EXACTLY:
-   - `NEXT_PUBLIC_FIREBASE_API_KEY`: (From Firebase Settings)
+2. **Add Environment Variables**: In Vercel Project Settings (Settings -> Environment Variables), add these EXACTLY:
+   - `NEXT_PUBLIC_FIREBASE_API_KEY`: (From your Firebase Settings)
    - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`: (Your Firebase Project ID)
    - `GOOGLE_GENAI_API_KEY`: (Your Gemini API key from Google AI Studio)
-3. **Redeploy**: Go to "Deployments" and select "Redeploy".
+3. **Redeploy**: Go to the "Deployments" tab in Vercel and select "Redeploy" from the three-dot menu.
 
 ## 🛠️ Local Development
 1. `npm install`
