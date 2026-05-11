@@ -2,9 +2,11 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap, LayersControl, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { LocateFixed } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 // Fix for default marker icons
 const icon = L.icon({
@@ -14,12 +16,75 @@ const icon = L.icon({
   iconAnchor: [12, 41],
 });
 
+// Custom user location icon
+const userIcon = L.divIcon({
+  html: '<div class="w-4 h-4 bg-blue-500 rounded-full border-2 border-white shadow-lg animate-pulse ring-4 ring-blue-500/30"></div>',
+  className: 'custom-div-icon',
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
+
 function SetViewOnSelect({ center }: { center: [number, number] }) {
   const map = useMap();
   useEffect(() => {
     map.setView(center, 8, { animate: true });
   }, [center, map]);
   return null;
+}
+
+/**
+ * Handles user location marker and map centering
+ */
+function LocationMarker() {
+  const [position, setPosition] = useState<L.LatLng | null>(null);
+  const map = useMapEvents({
+    locationfound(e) {
+      setPosition(e.latlng);
+      map.flyTo(e.latlng, 12, { animate: true });
+    },
+    locationerror(e) {
+      console.error("Location error:", e.message);
+    }
+  });
+
+  return position === null ? null : (
+    <Marker position={position} icon={userIcon}>
+      <Popup>
+        <div className="p-1 font-bold text-blue-600">Your Current Location</div>
+      </Popup>
+    </Marker>
+  );
+}
+
+/**
+ * Custom UI control for the "Locate Me" button
+ */
+function LocateControl() {
+  const map = useMap();
+  const [isLocating, setIsLocating] = useState(false);
+
+  const handleLocate = () => {
+    setIsLocating(true);
+    map.locate();
+    // Reset pulse after a short delay
+    setTimeout(() => setIsLocating(false), 2000);
+  };
+
+  return (
+    <div className="leaflet-top leaflet-right" style={{ marginTop: '80px', marginRight: '10px' }}>
+      <div className="leaflet-control leaflet-bar border-none shadow-none">
+        <Button 
+          variant="secondary" 
+          size="icon" 
+          onClick={handleLocate}
+          className={`glass-panel border-white/10 hover:bg-white/20 transition-all ${isLocating ? 'text-primary scale-110 shadow-[0_0_15px_rgba(255,92,26,0.3)]' : 'text-white'}`}
+          title="Locate My Position"
+        >
+          <LocateFixed className="w-5 h-5" />
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 export default function MapClient({ zones, hotspots, complaints, onZoneSelect, selectedZoneCenter }: any) {
@@ -36,13 +101,34 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
       center={[20.5937, 78.9629]} 
       zoom={5} 
       className="w-full h-full z-0"
-      zoomControl={false}
-      preferCanvas={true} // Crucial for performance with many markers
+      zoomControl={true}
+      preferCanvas={true} 
     >
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-      />
+      <LayersControl position="topright">
+        <LayersControl.BaseLayer checked name="Dark Matter">
+          <TileLayer
+            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          />
+        </LayersControl.BaseLayer>
+        
+        <LayersControl.BaseLayer name="Satellite View">
+          <TileLayer
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+            attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EBP, and the GIS User Community'
+          />
+        </LayersControl.BaseLayer>
+
+        <LayersControl.BaseLayer name="Street Map">
+          <TileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          />
+        </LayersControl.BaseLayer>
+      </LayersControl>
+      
+      <LocateControl />
+      <LocationMarker />
       
       {selectedZoneCenter && <SetViewOnSelect center={selectedZoneCenter} />}
 
@@ -71,7 +157,7 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
         </CircleMarker>
       ))}
 
-      {/* NASA FIRMS Hotspots - limited for performance */}
+      {/* NASA FIRMS Hotspots */}
       {hotspots.map((h: any, i: number) => (
         <CircleMarker 
           key={`hotspot-${i}`}
