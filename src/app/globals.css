@@ -30,9 +30,9 @@
   body {
     @apply bg-[#0a0f0a] text-foreground font-body overflow-x-hidden;
     background-image: 
-      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 60px 60px;
+      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -41,23 +41,17 @@
 }
 
 .glass-panel {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-}
-
-.glass-panel:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 92, 26, 0.2);
-  box-shadow: 0 8px 32px rgba(255, 92, 26, 0.1);
+  background: rgba(10, 15, 10, 0.6);
+  backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
 .liquid-glass {
-  background: rgba(10, 15, 10, 0.3);
-  backdrop-filter: blur(32px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+  background: rgba(10, 15, 10, 0.2);
+  backdrop-filter: blur(24px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
 }
 
 .scan-line {
@@ -74,9 +68,9 @@
   height: 100%;
   background: linear-gradient(
     rgba(18, 16, 16, 0) 50%,
-    rgba(0, 0, 0, 0.1) 50%
+    rgba(0, 0, 0, 0.05) 50%
   ),
-  linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+  linear-gradient(90deg, rgba(255, 0, 0, 0.01), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.01));
   background-size: 100% 2px, 3px 100%;
   pointer-events: none;
   z-index: 10;
@@ -104,15 +98,6 @@
   animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
 }
 
-.flame-flicker:hover {
-  animation: flicker 0.1s infinite alternate;
-}
-
-@keyframes flicker {
-  0% { opacity: 0.9; transform: scale(1); }
-  100% { opacity: 1; transform: scale(1.02); filter: brightness(1.2); }
-}
-
 .leaflet-container {
   background: #0a0f0a !important;
 }
@@ -120,16 +105,11 @@
 .custom-popup .leaflet-popup-content-wrapper {
   background: rgba(10, 15, 10, 0.9) !important;
   color: white !important;
-  border-radius: 20px !important;
+  border-radius: 12px !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   backdrop-filter: blur(10px) !important;
-  box-shadow: 0 10px 40px rgba(0,0,0,0.5) !important;
 }
 
 .custom-popup .leaflet-popup-tip {
   background: rgba(10, 15, 10, 0.9) !important;
-}
-
-.india-silhouette {
-  filter: drop-shadow(0 0 50px rgba(255, 92, 26, 0.15));
 }

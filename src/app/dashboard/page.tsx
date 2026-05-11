@@ -47,12 +47,12 @@ export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
-    setCurrentTime(new Date().toLocaleTimeString());
-    const timer = setInterval(() => setCurrentTime(new Date().toLocaleTimeString()), 1000);
+    setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    const timer = setInterval(() => setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })), 1000);
     
     fetch('/api/firms-hotspots')
       .then(res => res.json())
-      .then(data => setHotspots(data));
+      .then(data => setHotspots(data.slice(0, 100))); // Limit hotspots for performance
 
     return () => clearInterval(timer);
   }, []);
@@ -114,16 +114,11 @@ export default function Dashboard() {
     toast({ title: "Grid Update", description: `Report status: ${status.toUpperCase()}` });
   };
 
-  const shareWhatsApp = (msg: string) => {
-    const url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
-    window.open(url, '_blank');
-  };
-
   return (
     <div className="h-screen flex flex-col bg-[#0a0f0a] font-body selection:bg-primary/30 overflow-hidden">
       <Navbar />
 
-      <div className="flex-1 relative mt-16 overflow-hidden">
+      <div className="flex-1 relative mt-14 overflow-hidden">
         <div className="absolute inset-0 z-0">
           <MapClient 
             zones={zones} 
@@ -135,83 +130,71 @@ export default function Dashboard() {
         </div>
 
         {/* Floating Top HUD */}
-        <div className="absolute top-6 left-6 right-6 z-40">
-          <div className="liquid-glass border-white/10 h-16 rounded-full px-8 flex items-center justify-between shadow-2xl backdrop-blur-3xl">
-            <div className="flex items-center gap-6">
-              <span className="flex items-center gap-2 text-primary font-bold text-[10px] uppercase tracking-[0.3em]">
-                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" /> Live Tactical Feed
+        <div className="absolute top-4 left-4 right-4 z-40">
+          <div className="liquid-glass border-white/5 h-14 rounded-full px-6 flex items-center justify-between shadow-xl backdrop-blur-xl">
+            <div className="flex items-center gap-4">
+              <span className="flex items-center gap-2 text-primary font-bold text-[8px] uppercase tracking-[0.2em]">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> Live Telemetry
               </span>
-              <div className="h-6 w-px bg-white/10" />
-              <span className="text-white/60 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
+              <div className="h-4 w-px bg-white/10" />
+              <span className="text-white/50 text-[8px] font-bold uppercase tracking-widest flex items-center gap-1.5">
                 <Clock className="w-3 h-3 text-primary" /> {currentTime}
               </span>
             </div>
 
-            <div className="flex-1 max-w-xl mx-12">
+            <div className="flex-1 max-w-lg mx-8">
               <div className="relative group">
-                <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 group-focus-within:text-primary transition-colors" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/30 group-focus-within:text-primary transition-colors" />
                 <Input 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 100+ Indian Forests & Protected Zones..." 
-                  className="bg-white/5 border-white/10 rounded-full pl-14 h-11 text-xs focus:ring-primary/40 focus:border-primary/40 transition-all w-full backdrop-blur-md"
+                  placeholder="Search Indian Forest Grid..." 
+                  className="bg-white/5 border-white/10 rounded-full pl-10 h-9 text-[11px] focus:ring-primary/40 transition-all w-full backdrop-blur-md"
                 />
                 {searchQuery && (
-                  <div className="absolute top-full left-0 right-0 mt-3 bg-[#0a0f0a]/95 backdrop-blur-3xl border border-white/10 rounded-[2rem] overflow-hidden shadow-2xl z-50">
-                    <ScrollArea className="max-h-80">
-                      {filteredZones.length > 0 ? filteredZones.map((z: any) => (
-                        <div 
-                          key={z.id} 
-                          className="p-4 hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-0 transition-colors"
-                          onClick={() => handleZoneSelect(z)}
-                        >
-                          <p className="text-white text-sm font-bold">{z.name}</p>
-                          <p className="text-[10px] text-white/40 uppercase tracking-widest">{z.state} • {z.type}</p>
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-[#0a0f0a]/95 backdrop-blur-3xl border border-white/5 rounded-2xl overflow-hidden shadow-2xl z-50">
+                    <ScrollArea className="max-h-60">
+                      {filteredZones.map((z: any) => (
+                        <div key={z.id} className="p-3 hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-0" onClick={() => handleZoneSelect(z)}>
+                          <p className="text-white text-xs font-bold">{z.name}</p>
+                          <p className="text-[9px] text-white/30 uppercase tracking-widest">{z.state}</p>
                         </div>
-                      )) : (
-                        <div className="p-6 text-center text-white/20 text-[11px] uppercase font-bold tracking-[0.2em]">Zero Results in Grid</div>
-                      )}
+                      ))}
                     </ScrollArea>
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <Badge variant="outline" className="border-primary/20 text-primary bg-primary/5 text-[10px] uppercase tracking-widest font-bold px-4 py-1.5 rounded-full">NASA MODIS Active</Badge>
-              <Badge variant="outline" className="border-accent/20 text-accent bg-accent/5 text-[10px] uppercase tracking-widest font-bold px-4 py-1.5 rounded-full">Open-Meteo Sync</Badge>
+            <div className="hidden md:flex items-center gap-3">
+              <Badge variant="outline" className="border-primary/20 text-primary bg-primary/5 text-[8px] uppercase tracking-widest px-3 py-1 rounded-full font-bold">MODIS Active</Badge>
+              <Badge variant="outline" className="border-accent/20 text-accent bg-accent/5 text-[8px] uppercase tracking-widest px-3 py-1 rounded-full font-bold">Meteo Sync</Badge>
             </div>
           </div>
         </div>
 
         {/* Left Sidebar HUD */}
-        <aside className="absolute top-28 left-6 bottom-6 w-80 z-40 flex flex-col pointer-events-none">
-          <div className="flex-1 liquid-glass border-white/10 rounded-[3rem] p-6 backdrop-blur-2xl pointer-events-auto flex flex-col shadow-2xl overflow-hidden">
+        <aside className="absolute top-20 left-4 bottom-4 w-64 z-40 flex flex-col pointer-events-none">
+          <div className="flex-1 liquid-glass border-white/5 rounded-[2rem] p-4 backdrop-blur-2xl pointer-events-auto flex flex-col shadow-2xl overflow-hidden">
             <Tabs defaultValue="alerts" className="w-full flex-1 flex flex-col">
-              <TabsList className="w-full grid grid-cols-2 bg-white/5 p-1.5 rounded-2xl mb-6 border border-white/5">
-                <TabsTrigger value="alerts" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white text-[10px] uppercase font-bold tracking-widest transition-all">Alerts</TabsTrigger>
-                <TabsTrigger value="zones" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white text-[10px] uppercase font-bold tracking-widest transition-all">Zones</TabsTrigger>
+              <TabsList className="w-full grid grid-cols-2 bg-white/5 p-1 rounded-xl mb-4">
+                <TabsTrigger value="alerts" className="rounded-lg text-[9px] uppercase font-bold tracking-widest">Alerts</TabsTrigger>
+                <TabsTrigger value="zones" className="rounded-lg text-[9px] uppercase font-bold tracking-widest">Grid</TabsTrigger>
               </TabsList>
 
               <TabsContent value="alerts" className="flex-1 overflow-hidden mt-0">
-                <ScrollArea className="h-full pr-4">
-                  <div className="space-y-4">
+                <ScrollArea className="h-full pr-2">
+                  <div className="space-y-3">
                     {complaints.map((c: any) => (
-                      <div 
-                        key={c.id} 
-                        className={`bg-white/5 p-5 rounded-[2rem] border-l-4 transition-all hover:bg-white/10 cursor-pointer scan-line group relative border-white/5 ${c.status === 'resolved' ? 'border-l-green-500 opacity-60' : 'border-l-destructive shadow-[0_0_20px_rgba(255,0,0,0.15)]'}`}
-                      >
-                        <div className="flex justify-between items-start mb-3">
-                          <Badge className="text-[9px] font-bold uppercase py-0.5 px-2 bg-white/10 border-none rounded-full">{c.source}</Badge>
-                          <span className={`text-[9px] font-bold uppercase tracking-widest ${c.status === 'resolved' ? 'text-green-400' : 'text-primary'}`}>{c.status}</span>
+                      <div key={c.id} className={cn(
+                        "bg-white/5 p-3 rounded-2xl border-l-2 transition-all hover:bg-white/10 cursor-pointer border-white/5",
+                        c.status === 'resolved' ? 'opacity-40 border-l-green-500' : 'border-l-destructive'
+                      )}>
+                        <div className="flex justify-between items-start mb-1">
+                          <span className="text-[7px] font-bold uppercase tracking-widest text-white/40">{c.source}</span>
+                          <span className={cn("text-[7px] font-bold uppercase", c.status === 'resolved' ? 'text-green-400' : 'text-primary')}>{c.status}</span>
                         </div>
-                        <h3 className="text-xs font-bold text-white mb-3 line-clamp-2 leading-tight uppercase tracking-tight">{c.description}</h3>
-                        <div className="flex items-center gap-2 mt-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                          {c.status === 'pending' && (
-                            <Button size="sm" className="h-8 text-[9px] flex-1 bg-primary/20 border border-primary/40 text-primary font-bold hover:bg-primary hover:text-white rounded-xl" onClick={() => handleAction(c.id, 'dispatched')}>Dispatch</Button>
-                          )}
-                          <Button size="sm" variant="outline" className="h-8 text-[9px] flex-1 font-bold border-white/10 hover:bg-green-500 hover:text-white rounded-xl" onClick={() => handleAction(c.id, 'resolved')}>Resolve</Button>
-                        </div>
+                        <h3 className="text-[10px] font-bold text-white line-clamp-1 uppercase tracking-tight">{c.description}</h3>
                       </div>
                     ))}
                   </div>
@@ -219,16 +202,19 @@ export default function Dashboard() {
               </TabsContent>
 
               <TabsContent value="zones" className="flex-1 overflow-hidden mt-0">
-                <ScrollArea className="h-full pr-4">
-                  <div className="space-y-3">
+                <ScrollArea className="h-full pr-2">
+                  <div className="space-y-2">
                     {zones.map((z: any) => (
                       <div 
                         key={z.id} 
-                        className={`p-5 rounded-[2rem] border-2 transition-all cursor-pointer group backdrop-blur-md ${selectedZone?.id === z.id ? 'border-primary bg-primary/10 shadow-[0_0_30px_rgba(255,92,26,0.2)]' : 'border-white/5 bg-white/5 hover:bg-white/10'}`} 
+                        className={cn(
+                          "p-3 rounded-2xl border transition-all cursor-pointer",
+                          selectedZone?.id === z.id ? 'border-primary bg-primary/10' : 'border-white/5 bg-white/5 hover:bg-white/10'
+                        )}
                         onClick={() => handleZoneSelect(z)}
                       >
-                        <h3 className="text-sm font-bold text-white group-hover:text-primary transition-colors leading-tight">{z.name}</h3>
-                        <p className="text-[10px] text-white/40 font-bold uppercase tracking-widest mt-1">{z.state} • {z.type}</p>
+                        <h3 className="text-[10px] font-bold text-white leading-tight">{z.name}</h3>
+                        <p className="text-[8px] text-white/30 uppercase tracking-widest mt-0.5">{z.state}</p>
                       </div>
                     ))}
                   </div>
@@ -238,156 +224,81 @@ export default function Dashboard() {
           </div>
         </aside>
 
-        {/* Right Sidebar / Offline HUD */}
+        {/* Right Sidebar Intelligence HUD */}
         <aside className={cn(
-          "absolute z-40 flex flex-col pointer-events-none transition-all duration-700 ease-in-out",
-          selectedZone ? "top-28 right-6 bottom-6 w-[450px]" : "bottom-6 right-6 w-72 h-32"
+          "absolute z-40 flex flex-col pointer-events-none transition-all duration-500 ease-in-out",
+          selectedZone ? "top-20 right-4 bottom-4 w-[380px]" : "bottom-4 right-4 w-56 h-20"
         )}>
-          <div className="flex-1 liquid-glass border-white/10 rounded-[3rem] backdrop-blur-2xl pointer-events-auto flex flex-col shadow-[0_0_100px_rgba(0,0,0,0.5)] overflow-hidden">
+          <div className="flex-1 liquid-glass border-white/5 rounded-[2rem] backdrop-blur-2xl pointer-events-auto flex flex-col shadow-2xl overflow-hidden">
             {selectedZone ? (
-              <div className="flex flex-col h-full space-y-8 p-8">
-                <header>
-                  <div className="flex items-center justify-between mb-6">
-                    <Badge className="bg-primary/20 text-primary border-none text-[10px] px-4 py-1.5 font-bold uppercase tracking-[0.3em] rounded-full">TACTICAL COMMAND PROFILE</Badge>
-                    <Button variant="ghost" size="icon" className="text-white/40 hover:text-white hover:bg-white/5 rounded-full" onClick={() => setSelectedZone(null)}><X className="w-5 h-5" /></Button>
+              <div className="flex flex-col h-full space-y-4 p-5">
+                <header className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Badge className="bg-primary/20 text-primary border-none text-[8px] px-2 py-0.5 font-bold tracking-widest rounded-full uppercase">Tactical Node</Badge>
+                    <h2 className="text-xl font-headline font-bold text-white tracking-tight leading-none">{selectedZone.name}</h2>
                   </div>
-                  <h2 className="text-5xl font-headline font-bold text-white tracking-tighter leading-none">{selectedZone.name}</h2>
-                  <div className="flex items-center gap-4 text-white/40 text-xs mt-4 font-bold uppercase tracking-widest">
-                    <MapPin className="w-4 h-4 text-primary" /> {selectedZone.lat.toFixed(4)}, {selectedZone.lng.toFixed(4)}
-                  </div>
+                  <Button variant="ghost" size="icon" className="text-white/30 hover:text-white" onClick={() => setSelectedZone(null)}><X className="w-4 h-4" /></Button>
                 </header>
 
                 {zoneData ? (
-                  <ScrollArea className="flex-1 -mx-4 px-4">
-                    <div className="space-y-8 pb-8">
-                      <div className="grid grid-cols-2 gap-4">
-                        <MetricCard icon={<Thermometer />} label="Surface Temp" value={`${zoneData.weather.temp}°C`} />
-                        <MetricCard icon={<Droplets />} label="Rel. Humidity" value={`${zoneData.weather.humidity}%`} />
-                        <MetricCard 
-                          icon={<Wind />} 
-                          label="Wind Speed" 
-                          value={`${zoneData.weather.wind} km/h`} 
-                          subLabel={`Dir: ${zoneData.weather.wind_direction}°`}
-                        />
-                        <MetricCard 
-                          icon={<AlertTriangle />} 
-                          label="Thermal Hotspots" 
-                          value={zoneData.nearby_hotspots} 
-                          highlight={zoneData.nearby_hotspots > 0} 
-                        />
+                  <ScrollArea className="flex-1 -mx-2 px-2">
+                    <div className="space-y-4 pb-4">
+                      <div className="grid grid-cols-2 gap-3">
+                        <MetricCard icon={<Thermometer />} label="Surface" value={`${zoneData.weather.temp}°C`} />
+                        <MetricCard icon={<Droplets />} label="Humidity" value={`${zoneData.weather.humidity}%`} />
+                        <MetricCard icon={<Wind />} label="Wind" value={`${zoneData.weather.wind} km/h`} />
+                        <MetricCard icon={<AlertTriangle />} label="Hotspots" value={zoneData.nearby_hotspots} highlight={zoneData.nearby_hotspots > 0} />
                       </div>
 
                       <Button 
-                        className="w-full bg-primary h-20 rounded-full font-bold shadow-[0_0_50px_rgba(255,92,26,0.5)] gap-4 group active:scale-95 transition-all text-xl"
+                        className="w-full bg-primary h-12 rounded-xl font-bold shadow-lg gap-2 text-sm"
                         onClick={generateAIAlert}
                         disabled={loadingAnalysis}
                       >
-                        {loadingAnalysis ? <Loader2 className="w-7 h-7 animate-spin" /> : <Shield className="w-7 h-7 group-hover:animate-pulse" />}
-                        Compute Intelligence Risk
+                        {loadingAnalysis ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
+                        Run AI Risk Engine
                       </Button>
 
                       {analysis && (
-                        <div className="bg-white/5 p-8 rounded-[3rem] border border-primary/30 space-y-8 animate-in zoom-in-95 duration-700 shadow-[inset_0_0_80px_rgba(255,92,26,0.05)]">
+                        <div className="bg-white/5 p-4 rounded-2xl border border-primary/20 space-y-4 animate-in zoom-in-95">
                           <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold uppercase tracking-[0.4em] text-primary">Gemini Tactical Inference</span>
-                            <Badge className={`${analysis.risk_score > 70 ? 'bg-destructive shadow-[0_0_25px_rgba(255,0,0,0.6)]' : 'bg-accent'} text-white font-bold py-1.5 px-5 text-[10px] uppercase rounded-full`}>{analysis.risk_level}</Badge>
+                            <span className="text-[9px] font-bold uppercase tracking-widest text-primary">Gemini Inference</span>
+                            <Badge className={cn("text-white font-bold py-0.5 px-3 text-[8px] uppercase rounded-full", analysis.risk_score > 70 ? 'bg-destructive' : 'bg-accent')}>
+                              {analysis.risk_level}
+                            </Badge>
                           </div>
-
-                          <div className="space-y-8">
-                            <div className="space-y-3">
-                              <p className="text-[10px] font-bold uppercase text-white/30 tracking-[0.3em]">Risk Profile factors</p>
-                              <p className="text-lg text-white/90 leading-relaxed font-medium italic border-l-3 border-primary/50 pl-6 py-2">
-                                {analysis.primary_factors}
-                              </p>
+                          <p className="text-[11px] text-white/80 leading-relaxed font-medium">
+                            {analysis.primary_factors}
+                          </p>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-center">
+                              <p className="text-[8px] text-white/30 uppercase mb-1">Spread Direction</p>
+                              <p className="text-sm font-bold text-white flex justify-center items-center gap-2"><Navigation className="w-3 h-3 text-primary" /> {analysis.spread_direction}</p>
                             </div>
-
-                            <div className="grid grid-cols-2 gap-5">
-                              <div className="bg-white/5 p-5 rounded-[2rem] border border-white/5">
-                                <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest mb-2">Spread Bearing</p>
-                                <p className="text-2xl font-bold text-white flex items-center gap-4">
-                                  <Navigation className="w-6 h-6 text-primary" style={{ transform: `rotate(${zoneData.weather.wind_direction}deg)` }} />
-                                  {analysis.spread_direction}
-                                </p>
-                              </div>
-                              <div className="bg-white/5 p-5 rounded-[2rem] border border-white/5">
-                                <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest mb-2">Impact Radius</p>
-                                <p className="text-2xl font-bold text-white tracking-tight">{analysis.spread_radius_km} km</p>
-                              </div>
-                            </div>
-
-                            <div className="space-y-5 pt-6 border-t border-white/10">
-                              <p className="text-[10px] font-bold uppercase text-white/30 tracking-[0.4em]">Broadcast Alerts (TRILINGUAL)</p>
-                              <AlertBox label="हिन्दी (Hindi)" content={analysis.alert_hindi} />
-                              <AlertBox label="ಕನ್ನಡ (Kannada)" content={analysis.alert_kannada} />
-                            </div>
-
-                            <div className="space-y-5">
-                              <p className="text-[10px] font-bold uppercase text-white/30 tracking-widest">Ranger Tactical Protocol</p>
-                              <ul className="space-y-4">
-                                {analysis.action_plan.map((a: string, i: number) => (
-                                  <li key={i} className="flex gap-5 text-base text-white/80 group/item items-start">
-                                    <span className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold shrink-0 text-xs border border-primary/30 group-hover/item:bg-primary group-hover/item:text-white transition-all shadow-lg">{i+1}</span>
-                                    <span className="leading-snug pt-1">{a}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-
-                            <div className="pt-8 border-t border-white/10 flex gap-4">
-                              <Button 
-                                variant="outline" 
-                                className="flex-1 h-14 text-[11px] font-bold gap-4 rounded-full border-white/10 hover:bg-primary hover:text-white transition-all backdrop-blur-md"
-                                onClick={() => shareWhatsApp(`${analysis.alert_english}\n\n${analysis.alert_hindi}\n\n${analysis.alert_kannada}`)}
-                              >
-                                <Share2 className="w-5 h-5" /> Share Tactical Grid
-                              </Button>
-                              <Button 
-                                variant="outline" 
-                                size="icon" 
-                                className="h-14 w-14 rounded-full border-white/10 backdrop-blur-md"
-                                onClick={() => {
-                                  navigator.clipboard.writeText(analysis.alert_english);
-                                  toast({ title: "Grid Copied", description: "Alert template synced to clipboard." });
-                                }}
-                              >
-                                <ExternalLink className="w-5 h-5" />
-                              </Button>
+                            <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-center">
+                              <p className="text-[8px] text-white/30 uppercase mb-1">Impact Radius</p>
+                              <p className="text-sm font-bold text-white">{analysis.spread_radius_km} km</p>
                             </div>
                           </div>
                         </div>
                       )}
-
-                      <div className="space-y-5 pt-6">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.5em] text-white/20">Telemetry Lock Timeline</p>
-                        <div className="relative pl-8 space-y-8 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-px before:bg-white/10">
-                          <TimelineItem label="Satellite Grid Locked" time="T-0:00" active />
-                          <TimelineItem label="Weather Synthesis Complete" time="T-0:03" />
-                          <TimelineItem label="Inference Engine Ready" time="T-0:06" />
-                        </div>
-                      </div>
                     </div>
                   </ScrollArea>
                 ) : (
-                  <div className="flex flex-col items-center justify-center flex-1 space-y-10 animate-pulse">
-                    <div className="relative">
-                      <div className="w-32 h-32 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
-                      <Radio className="w-14 h-14 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-                    </div>
-                    <div className="text-center space-y-4">
-                      <p className="text-white text-2xl font-headline font-bold tracking-tight">Syncing Tactical Grid</p>
-                      <p className="text-white/20 text-[11px] uppercase font-bold tracking-[0.6em]">NASA MODIS + OPEN-METEO</p>
-                    </div>
+                  <div className="flex flex-col items-center justify-center flex-1 space-y-4 opacity-50">
+                    <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                    <p className="text-[10px] text-white/50 uppercase tracking-[0.3em]">Syncing Intelligence...</p>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-6 p-6 h-full">
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20">
-                  <Sparkles className="w-8 h-8 text-primary animate-pulse" />
+              <div className="flex items-center gap-4 p-4 h-full">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5 text-primary animate-pulse" />
                 </div>
-                <div className="flex flex-col justify-center">
-                  <h3 className="text-xs font-bold text-white uppercase tracking-widest mb-1">Grid Standby</h3>
-                  <p className="text-[10px] text-white/40 leading-tight font-medium uppercase tracking-tight">Select a zone on the map for AI analysis</p>
+                <div>
+                  <h3 className="text-[9px] font-bold text-white uppercase tracking-widest">Grid Standby</h3>
+                  <p className="text-[8px] text-white/40 uppercase">Select a node for analysis</p>
                 </div>
               </div>
             )}
@@ -398,38 +309,17 @@ export default function Dashboard() {
   );
 }
 
-function MetricCard({ icon, label, value, subLabel, highlight }: { icon: any, label: string, value: string | number, subLabel?: string, highlight?: boolean }) {
+function MetricCard({ icon, label, value, highlight }: { icon: any, label: string, value: string | number, highlight?: boolean }) {
   return (
-    <div className={`liquid-glass p-6 rounded-[2.5rem] border-white/5 transition-all hover:border-primary/40 group relative overflow-hidden backdrop-blur-md ${highlight ? 'border-primary/50 bg-primary/10' : 'bg-white/5'}`}>
-      <div className="flex items-center gap-4 text-white/30 mb-4 group-hover:text-primary transition-colors">
-        <div className="p-2 bg-white/5 rounded-xl">{icon}</div>
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em]">{label}</span>
+    <div className={cn(
+      "liquid-glass p-3 rounded-2xl border-white/5 transition-all text-center",
+      highlight ? 'border-primary/40 bg-primary/5' : 'bg-white/5'
+    )}>
+      <div className="flex justify-center items-center gap-1.5 text-white/30 mb-1">
+        {icon}
+        <span className="text-[7px] font-bold uppercase tracking-widest">{label}</span>
       </div>
-      <div className="space-y-1">
-        <span className={`text-4xl font-headline font-bold ${highlight ? 'text-primary drop-shadow-[0_0_20px_rgba(255,92,26,0.4)]' : 'text-white'}`}>{value}</span>
-        {subLabel && <p className="text-[10px] text-white/40 font-bold uppercase tracking-widest">{subLabel}</p>}
-      </div>
-    </div>
-  );
-}
-
-function AlertBox({ label, content }: { label: string, content: string }) {
-  return (
-    <div className="bg-white/5 p-6 rounded-[2rem] border border-white/10 space-y-2 backdrop-blur-md">
-      <p className="text-[10px] font-bold text-primary uppercase tracking-[0.3em]">{label}</p>
-      <p className="text-base text-white/90 leading-snug">{content}</p>
-    </div>
-  );
-}
-
-function TimelineItem({ label, time, active }: { label: string, time: string, active?: boolean }) {
-  return (
-    <div className="relative">
-      <div className={`absolute -left-[31px] top-2 w-3.5 h-3.5 rounded-full border-3 border-[#0a0f0a] ${active ? 'bg-primary shadow-[0_0_20px_rgba(255,92,26,1)]' : 'bg-white/20'}`} />
-      <div className="flex justify-between items-start">
-        <p className={`text-sm font-bold uppercase tracking-tight ${active ? 'text-white' : 'text-white/30'}`}>{label}</p>
-        <span className="text-[10px] text-white/30 font-bold uppercase">{time}</span>
-      </div>
+      <span className={cn("text-lg font-headline font-bold", highlight ? 'text-primary' : 'text-white')}>{value}</span>
     </div>
   );
 }
