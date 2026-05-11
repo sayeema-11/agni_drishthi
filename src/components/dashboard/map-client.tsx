@@ -1,11 +1,10 @@
-
 "use client";
 
 import { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap, LayersControl, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap, LayersControl, useMapEvents, ZoomControl } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { LocateFixed, Map as MapIcon } from 'lucide-react';
+import { LocateFixed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 // Fix for default marker icons
@@ -71,12 +70,12 @@ function LocateControl() {
   };
 
   return (
-    <div className="absolute top-20 right-3 z-[1000]">
+    <div className="absolute bottom-24 left-3 z-[1000]">
       <Button 
         variant="secondary" 
         size="icon" 
         onClick={handleLocate}
-        className={`glass-panel border-white/10 hover:bg-white/20 transition-all ${isLocating ? 'text-primary scale-110 shadow-[0_0_15px_rgba(255,92,26,0.3)]' : 'text-white'}`}
+        className={`glass-panel border-white/10 hover:bg-white/20 transition-all h-10 w-10 ${isLocating ? 'text-primary scale-110 shadow-[0_0_15px_rgba(255,92,26,0.3)]' : 'text-white'}`}
       >
         <LocateFixed className="w-5 h-5" />
       </Button>
@@ -98,10 +97,15 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
       center={[20.5937, 78.9629]} 
       zoom={5} 
       className="w-full h-full z-0"
-      zoomControl={true}
+      zoomControl={false}
       preferCanvas={true} 
     >
-      <LayersControl position="topright">
+      <TileLayer
+        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+        attribution='&copy; CARTO'
+      />
+
+      <LayersControl position="bottomleft">
         <LayersControl.BaseLayer checked name="Dark Matter">
           <TileLayer
             url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
@@ -115,14 +119,22 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
             attribution='&copy; Esri'
           />
         </LayersControl.BaseLayer>
+
+        <LayersControl.BaseLayer name="Street Map">
+          <TileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution='&copy; OpenStreetMap'
+          />
+        </LayersControl.BaseLayer>
       </LayersControl>
       
+      <ZoomControl position="bottomleft" />
       <LocateControl />
       <LocationMarker />
       
       {selectedZoneCenter && <SetViewOnSelect center={selectedZoneCenter} />}
 
-      {/* Zone Markers - Using Markers for better click interaction */}
+      {/* Zone Markers */}
       {zones.map((zone: any) => (
         <Marker 
           key={zone.id}
@@ -134,8 +146,8 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
         >
           <Popup className="custom-popup" closeButton={false}>
             <div className="p-2 text-center">
-              <h3 className="font-bold text-white text-sm">{zone.name}</h3>
-              <p className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1">Click for Analysis</p>
+              <h3 className="font-bold text-white text-[10px]">{zone.name}</h3>
+              <p className="text-[8px] text-primary font-bold uppercase tracking-widest mt-1">Interdiction Active</p>
             </div>
           </Popup>
         </Marker>
@@ -146,11 +158,11 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
         <CircleMarker 
           key={`hotspot-${i}`}
           center={[h.lat, h.lng]}
-          radius={3}
+          radius={2.5}
           pathOptions={{ 
             color: '#FFB830', 
             fillColor: '#FFB830', 
-            fillOpacity: 0.8,
+            fillOpacity: 0.7,
             stroke: false
           }}
         />
@@ -164,10 +176,10 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
           icon={icon}
         >
           <Popup className="custom-popup">
-            <div className="p-2 min-w-[150px]">
-              <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold">CITIZEN REPORT</span>
-              <h3 className="font-bold mt-1 text-white">{c.description}</h3>
-              <p className="text-xs text-white/60 mt-1">Status: <span className="text-primary font-bold">{c.status}</span></p>
+            <div className="p-2 min-w-[120px]">
+              <span className="text-[8px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full font-bold">CITIZEN INTEL</span>
+              <h3 className="font-bold mt-1 text-white text-[10px]">{c.description}</h3>
+              <p className="text-[8px] text-white/50 mt-1 uppercase">Status: <span className="text-primary font-bold">{c.status}</span></p>
             </div>
           </Popup>
         </Marker>
