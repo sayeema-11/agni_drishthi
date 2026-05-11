@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -130,16 +131,6 @@ export default function Dashboard() {
 
         {/* CENTER COLUMN: MAP */}
         <main className="flex-1 relative">
-          <div className="absolute top-4 left-4 z-10 flex gap-2">
-            <div className="glass-panel px-4 py-2 rounded-full flex items-center gap-4 text-xs font-bold">
-              <span className="flex items-center gap-1 text-primary"><Flame className="w-3 h-3" /> {hotspots.length} Active Hotspots</span>
-              <span className="flex items-center gap-1 text-white/60"><Radio className="w-3 h-3" /> {zones.length} Zones</span>
-            </div>
-            <div className="glass-panel px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 text-destructive animate-pulse">
-              <span className="w-2 h-2 rounded-full bg-destructive" /> LIVE STREAM
-            </div>
-          </div>
-          
           <MapClient 
             zones={zones} 
             hotspots={hotspots} 

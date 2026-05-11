@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -111,6 +112,40 @@
 
 .leaflet-container {
   background: #0a0f0a !important;
+}
+
+/* Custom Leaflet Control Styling */
+.leaflet-bar,
+.leaflet-control-layers {
+  border: none !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+}
+
+.leaflet-bar a,
+.leaflet-control-layers {
+  background: rgba(20, 25, 20, 0.85) !important;
+  backdrop-filter: blur(12px) !important;
+  color: white !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.leaflet-bar a:hover {
+  background: rgba(255, 92, 26, 0.2) !important;
+}
+
+.leaflet-control-layers-list {
+  color: white !important;
+}
+
+.leaflet-control-layers-expanded {
+  padding: 12px !important;
+  border-radius: 12px !important;
+}
+
+.leaflet-control-attribution {
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.3) !important;
+  font-size: 8px !important;
 }
 
 .scroll-hide::-webkit-scrollbar {

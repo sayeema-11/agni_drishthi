@@ -71,18 +71,16 @@ function LocateControl() {
   };
 
   return (
-    <div className="leaflet-top leaflet-right" style={{ marginTop: '80px', marginRight: '10px' }}>
-      <div className="leaflet-control leaflet-bar border-none shadow-none">
-        <Button 
-          variant="secondary" 
-          size="icon" 
-          onClick={handleLocate}
-          className={`glass-panel border-white/10 hover:bg-white/20 transition-all ${isLocating ? 'text-primary scale-110 shadow-[0_0_15px_rgba(255,92,26,0.3)]' : 'text-white'}`}
-          title="Locate My Position"
-        >
-          <LocateFixed className="w-5 h-5" />
-        </Button>
-      </div>
+    <div className="absolute top-20 right-3 z-[1000]">
+      <Button 
+        variant="secondary" 
+        size="icon" 
+        onClick={handleLocate}
+        className={`glass-panel border-white/10 hover:bg-white/20 transition-all ${isLocating ? 'text-primary scale-110 shadow-[0_0_15px_rgba(255,92,26,0.3)]' : 'text-white'}`}
+        title="Locate My Position"
+      >
+        <LocateFixed className="w-5 h-5" />
+      </Button>
     </div>
   );
 }
