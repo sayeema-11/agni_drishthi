@@ -13,11 +13,12 @@ import { Input } from '@/components/ui/input';
 import { 
   Flame, Wind, Droplets, Thermometer, Radio, AlertTriangle, 
   ChevronRight, Share2, Loader2, Map as MapIcon, Shield, 
-  CheckCircle2, AlertOctagon, Navigation, Info, Clock, ExternalLink, X, MapPin, Search
+  CheckCircle2, AlertOctagon, Navigation, Info, Clock, ExternalLink, X, MapPin, Search, Sparkles
 } from 'lucide-react';
 import { rangerFireRiskAnalysis } from '@/ai/flows/ranger-fire-risk-analysis';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 import Fuse from 'fuse.js';
 
 const MapClient = dynamic(() => import('@/components/dashboard/map-client'), { 
@@ -122,9 +123,7 @@ export default function Dashboard() {
     <div className="h-screen flex flex-col bg-[#0a0f0a] font-body selection:bg-primary/30 overflow-hidden">
       <Navbar />
 
-      {/* Main Tactical Container */}
       <div className="flex-1 relative mt-16 overflow-hidden">
-        {/* FULLSCREEN BACKGROUND MAP */}
         <div className="absolute inset-0 z-0">
           <MapClient 
             zones={zones} 
@@ -135,7 +134,6 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* TOP TACTICAL HUD - Separate Area Above */}
         <div className="absolute top-6 left-6 right-6 z-40">
           <div className="liquid-glass border-white/10 h-16 rounded-full px-8 flex items-center justify-between shadow-2xl backdrop-blur-2xl">
             <div className="flex items-center gap-6">
@@ -185,7 +183,6 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* LEFT PANEL: LIVE GRID ALERTS */}
         <aside className="absolute top-28 left-6 bottom-6 w-80 z-40 flex flex-col pointer-events-none">
           <div className="flex-1 liquid-glass border-white/10 rounded-[3rem] p-6 backdrop-blur-xl pointer-events-auto flex flex-col shadow-2xl overflow-hidden">
             <Tabs defaultValue="alerts" className="w-full flex-1 flex flex-col">
@@ -239,11 +236,13 @@ export default function Dashboard() {
           </div>
         </aside>
 
-        {/* RIGHT PANEL: TACTICAL INTELLIGENCE OVERLAY */}
-        <aside className="absolute top-28 right-6 bottom-6 w-[450px] z-40 flex flex-col pointer-events-none">
-          <div className="flex-1 liquid-glass border-white/10 rounded-[3.5rem] p-8 backdrop-blur-2xl pointer-events-auto flex flex-col shadow-[0_0_100px_rgba(0,0,0,0.5)] overflow-hidden">
+        <aside className={cn(
+          "absolute top-28 right-6 z-40 flex flex-col pointer-events-none transition-all duration-700 ease-in-out",
+          selectedZone ? "bottom-6 w-[450px]" : "w-72 h-32"
+        )}>
+          <div className="flex-1 liquid-glass border-white/10 rounded-[3rem] backdrop-blur-2xl pointer-events-auto flex flex-col shadow-[0_0_100px_rgba(0,0,0,0.5)] overflow-hidden">
             {selectedZone ? (
-              <div className="flex flex-col h-full space-y-8">
+              <div className="flex flex-col h-full space-y-8 p-8">
                 <header>
                   <div className="flex items-center justify-between mb-6">
                     <Badge className="bg-primary/20 text-primary border-none text-[10px] px-4 py-1.5 font-bold uppercase tracking-[0.3em] rounded-full">TACTICAL COMMAND PROFILE</Badge>
@@ -258,7 +257,6 @@ export default function Dashboard() {
                 {zoneData ? (
                   <ScrollArea className="flex-1 -mx-4 px-4">
                     <div className="space-y-8 pb-8">
-                      {/* Real-time Metrics Grid */}
                       <div className="grid grid-cols-2 gap-4">
                         <MetricCard icon={<Thermometer />} label="Surface Temp" value={`${zoneData.weather.temp}°C`} />
                         <MetricCard icon={<Droplets />} label="Rel. Humidity" value={`${zoneData.weather.humidity}%`} />
@@ -356,7 +354,6 @@ export default function Dashboard() {
                         </div>
                       )}
 
-                      {/* Operational Timeline */}
                       <div className="space-y-5 pt-6">
                         <p className="text-[11px] font-bold uppercase tracking-[0.5em] text-white/20">Telemetry Lock Timeline</p>
                         <div className="relative pl-8 space-y-8 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-px before:bg-white/10">
@@ -381,13 +378,14 @@ export default function Dashboard() {
                 )}
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-center p-12">
-                <div className="w-52 h-52 rounded-full liquid-glass flex items-center justify-center mb-12 group overflow-hidden relative border-white/10 shadow-[0_0_80px_rgba(255,92,26,0.1)]">
-                  <div className="absolute inset-0 bg-primary/5 group-hover:scale-150 transition-transform duration-1000" />
-                  <MapIcon className="w-20 h-20 text-white/10 group-hover:text-primary group-hover:scale-110 transition-all duration-700" />
+              <div className="flex items-center gap-6 p-6 h-full">
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20">
+                  <Sparkles className="w-8 h-8 text-primary animate-pulse" />
                 </div>
-                <h3 className="text-5xl font-headline font-bold text-white mb-6 tracking-tighter uppercase leading-none">Intelligence Hub Offline</h3>
-                <p className="text-white/40 text-base leading-relaxed max-w-[320px] font-medium italic">Select a protected forest zone or active thermal hotspot on the primary battle-map to begin intelligence interdiction</p>
+                <div className="flex flex-col justify-center">
+                  <h3 className="text-xs font-bold text-white uppercase tracking-widest mb-1">Grid Standby</h3>
+                  <p className="text-[10px] text-white/40 leading-tight font-medium uppercase tracking-tight">Select a forest zone on the battle-map for AI analysis</p>
+                </div>
               </div>
             )}
           </div>
