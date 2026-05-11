@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, X, Sparkles, Volume2, Loader2, MessageSquare, Bot, User, Trash2, ArrowRight } from 'lucide-react';
+import { Send, X, Sparkles, Volume2, Loader2, MessageSquare, Bot, Trash2, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -68,18 +68,14 @@ export function ChatAssistant() {
 
       setMessages(prev => [...prev, assistantMsg]);
       
-      // Auto-play audio if returned
       if (assistantMsg.audio && audioRef.current) {
         audioRef.current.src = assistantMsg.audio;
         audioRef.current.play().catch(err => console.warn("Audio play blocked:", err));
       }
 
-      // Handle auto-navigation if the AI suggests it
       if (assistantMsg.redirectTo) {
         setTimeout(() => {
           router.push(assistantMsg.redirectTo!);
-          // Optional: Close assistant on navigation
-          // setIsOpen(false);
         }, 1500);
       }
 
@@ -122,7 +118,7 @@ export function ChatAssistant() {
         </button>
       </div>
 
-      {/* Chat Window */}
+      {/* Chat Window - Full Liquid Glass */}
       {isOpen && (
         <div className="fixed bottom-28 right-8 w-[90vw] max-w-[400px] h-[600px] z-[90] flex flex-col liquid-glass rounded-[2.5rem] border-primary/20 shadow-2xl animate-in slide-in-from-bottom-10 fade-in duration-500 overflow-hidden">
           {/* Header */}
@@ -145,7 +141,7 @@ export function ChatAssistant() {
               {messages.length === 0 && (
                 <div className="text-center py-20 space-y-4 opacity-30">
                   <Bot className="w-12 h-12 mx-auto text-primary" />
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] max-w-[200px] mx-auto">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] max-w-[200px] mx-auto leading-relaxed">
                     Command established. Ask about fire risk or say "I want to report smoke."
                   </p>
                 </div>
@@ -156,10 +152,10 @@ export function ChatAssistant() {
                   msg.role === 'user' ? "ml-auto items-end" : "items-start"
                 )}>
                   <div className={cn(
-                    "p-4 rounded-2xl text-[11px] leading-relaxed",
+                    "p-4 rounded-2xl text-[11px] leading-relaxed shadow-lg",
                     msg.role === 'user' 
-                      ? "bg-primary text-white rounded-tr-none shadow-lg" 
-                      : "glass-panel border-white/5 text-white/90 rounded-tl-none"
+                      ? "bg-primary text-white rounded-tr-none" 
+                      : "liquid-glass border-white/10 text-white/90 rounded-tl-none backdrop-blur-3xl"
                   )}>
                     {msg.content}
                     
@@ -186,7 +182,7 @@ export function ChatAssistant() {
               ))}
               {isThinking && (
                 <div className="flex items-start gap-3">
-                  <div className="glass-panel p-4 rounded-2xl rounded-tl-none flex items-center gap-2">
+                  <div className="liquid-glass p-4 rounded-2xl rounded-tl-none flex items-center gap-2 border-white/10">
                     <Loader2 className="w-3 h-3 text-primary animate-spin" />
                     <span className="text-[8px] font-bold text-primary uppercase tracking-widest animate-pulse">Analyzing Telemetry...</span>
                   </div>
@@ -196,13 +192,13 @@ export function ChatAssistant() {
           </ScrollArea>
 
           {/* Input Area */}
-          <form onSubmit={handleSend} className="p-6 bg-black/40 border-t border-white/5 shrink-0">
+          <form onSubmit={handleSend} className="p-6 bg-black/60 backdrop-blur-xl border-t border-white/5 shrink-0">
             <div className="relative group">
               <Input 
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Type command (e.g. 'I want to report fire')"
-                className="glass-panel border-white/10 text-white rounded-full pr-12 h-12 text-[10px] font-medium placeholder:text-white/20 focus:ring-primary/30 transition-all border-none bg-white/5"
+                placeholder="Type command..."
+                className="bg-white/5 border-none text-white rounded-full pr-12 h-12 text-[10px] font-medium placeholder:text-white/20 focus:ring-1 focus:ring-primary/30 transition-all shadow-inner"
                 disabled={isThinking}
               />
               <button 

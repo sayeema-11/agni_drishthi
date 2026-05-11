@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview A tactical chat and voice assistant flow for Agni-Drishti.
+ * @fileOverview A tactical chat and navigation assistant flow for Agni-Drishti.
  *
  * - voiceAssistant - Handles voice/text queries, returns text, audio, and navigation instructions.
  */
@@ -17,7 +17,7 @@ export type VoiceAssistantInput = z.infer<typeof VoiceAssistantInputSchema>;
 const VoiceAssistantOutputSchema = z.object({
   text: z.string().describe('The text response to the user.'),
   audio: z.string().describe('Data URI of the audio response in WAV format.'),
-  redirectTo: z.string().optional().describe('An optional URL path to redirect the user to if they express specific intent (e.g., "/report", "/dashboard", "/alerts").'),
+  redirectTo: z.string().optional().describe('An optional URL path to redirect the user to if they express specific intent.'),
 });
 export type VoiceAssistantOutput = z.infer<typeof VoiceAssistantOutputSchema>;
 
@@ -39,7 +39,6 @@ async function toWav(
       console.error('WAV Writer Error:', err);
       reject(err);
     });
-    writer.push = (d: any) => bufs.push(d); // Mock for basic usage if needed, but standard 'data' event is preferred
     writer.on('data', (d) => bufs.push(d));
     writer.on('end', () => {
       resolve(Buffer.concat(bufs).toString('base64'));
@@ -87,33 +86,37 @@ const voiceAssistantFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      // 1. Generate structured brain response
+      // 1. Generate structured brain response (Crucial Logic)
       const { output: brainResult } = await brainPrompt(input);
       const text = brainResult?.text || "I am analyzing the satellite grid. How can I assist you with fire safety?";
       const redirectTo = brainResult?.redirectTo;
 
-      // 2. Generate audio response for the text
-      const { media } = await ai.generate({
-        model: 'googleai/gemini-2.5-flash-preview-tts',
-        config: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: 'Algenib' },
+      // 2. Generate audio response for the text (Optional Enhancement)
+      let audioDataUri = "";
+      try {
+        const { media } = await ai.generate({
+          model: 'googleai/gemini-2.5-flash-preview-tts',
+          config: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: 'Algenib' },
+              },
             },
           },
-        },
-        prompt: text,
-      });
+          prompt: text,
+        });
 
-      let audioDataUri = "";
-      if (media && media.url) {
-        const audioBuffer = Buffer.from(
-          media.url.substring(media.url.indexOf(',') + 1),
-          'base64'
-        );
-        const wavBase64 = await toWav(audioBuffer);
-        audioDataUri = 'data:audio/wav;base64,' + wavBase64;
+        if (media && media.url) {
+          const audioBuffer = Buffer.from(
+            media.url.substring(media.url.indexOf(',') + 1),
+            'base64'
+          );
+          const wavBase64 = await toWav(audioBuffer);
+          audioDataUri = 'data:audio/wav;base64,' + wavBase64;
+        }
+      } catch (audioError) {
+        console.warn("Audio generation failed, but proceeding with text:", audioError);
       }
 
       return {
@@ -122,7 +125,7 @@ const voiceAssistantFlow = ai.defineFlow(
         redirectTo
       };
     } catch (error: any) {
-      console.error("Voice Flow Error:", error);
+      console.error("Voice Assistant Flow Critical Error:", error);
       return {
         text: "I'm having trouble connecting to the intelligence grid right now. Please check your signal.",
         audio: "" 
