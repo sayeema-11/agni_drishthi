@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -33,17 +32,25 @@ export default function Dashboard() {
   const [zoneData, setZoneData] = useState<any>(null);
   const [analysis, setAnalysis] = useState<any>(null);
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
+  const [isSeeding, setIsSeeding] = useState(false);
 
   useEffect(() => {
-    // Seeding is handled by the API on first fetch, no need to do it here on the client
+    // Fetch hotspots
     fetch('/api/firms-hotspots')
       .then(res => res.json())
-      .then(data => setHotspots(data.slice(0, 300))); // Limit hotspots for map performance
-  }, []);
+      .then(data => setHotspots(data.slice(0, 300)));
+
+    // Ensure zones are seeded if empty
+    if (zones.length === 0 && !isSeeding) {
+      setIsSeeding(true);
+      fetch('/api/zones').finally(() => setIsSeeding(false));
+    }
+  }, [zones.length]);
 
   const handleZoneSelect = async (zone: any) => {
     setSelectedZone(zone);
     setAnalysis(null);
+    setZoneData(null);
     try {
       const res = await fetch(`/api/zones/${zone.id}/data`);
       const data = await res.json();
@@ -84,11 +91,14 @@ export default function Dashboard() {
         <aside className="w-80 glass-panel border-l-0 border-y-0 p-4 overflow-hidden flex flex-col">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-headline font-bold text-white">Active Alerts</h2>
-            <Badge variant="destructive" className="animate-pulse">{complaints.length}</Badge>
+            <Badge variant="destructive" className={complaints.length > 0 ? "animate-pulse" : ""}>{complaints.length}</Badge>
           </div>
 
           <ScrollArea className="flex-1">
             <div className="space-y-4 pr-3">
+              {complaints.length === 0 && (
+                <p className="text-white/20 text-xs text-center py-10">No active citizen reports</p>
+              )}
               {complaints.map((c: any) => (
                 <div key={c.id} className="glass-panel p-4 border-l-4 border-l-destructive cursor-pointer hover:bg-white/5 transition-colors">
                   <div className="flex justify-between items-start mb-2">
@@ -102,11 +112,13 @@ export default function Dashboard() {
                   </div>
                 </div>
               ))}
-              {zones.filter((_, i) => i % 3 === 0).map((z: any) => (
-                <div key={z.id} className="glass-panel p-4 border-l-4 border-l-accent cursor-pointer hover:bg-white/5 transition-colors" onClick={() => handleZoneSelect(z)}>
+              <div className="h-px bg-white/5 my-6" />
+              <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-4 px-1">Monitored Zones</h4>
+              {zones.map((z: any) => (
+                <div key={z.id} className={`glass-panel p-4 border-l-4 transition-colors cursor-pointer hover:bg-white/5 ${selectedZone?.id === z.id ? 'border-l-primary bg-white/5' : 'border-l-accent'}`} onClick={() => handleZoneSelect(z)}>
                   <div className="flex justify-between items-start mb-2">
-                    <span className="text-[10px] font-bold text-accent uppercase">High Risk</span>
-                    <span className="text-[10px] text-white/40">Satellite</span>
+                    <span className="text-[10px] font-bold text-accent uppercase">Operational</span>
+                    <span className="text-[10px] text-white/40">Active</span>
                   </div>
                   <h3 className="text-sm font-bold text-white mb-1">{z.name}</h3>
                   <p className="text-[10px] text-white/40 mb-2">{z.state}</p>
@@ -120,11 +132,11 @@ export default function Dashboard() {
         <main className="flex-1 relative">
           <div className="absolute top-4 left-4 z-10 flex gap-2">
             <div className="glass-panel px-4 py-2 rounded-full flex items-center gap-4 text-xs font-bold">
-              <span className="flex items-center gap-1 text-primary"><Flame className="w-3 h-3" /> {hotspots.length} Active</span>
-              <span className="flex items-center gap-1 text-white/60"><Thermometer className="w-3 h-3" /> 34°C Avg</span>
+              <span className="flex items-center gap-1 text-primary"><Flame className="w-3 h-3" /> {hotspots.length} Active Hotspots</span>
+              <span className="flex items-center gap-1 text-white/60"><Radio className="w-3 h-3" /> {zones.length} Zones</span>
             </div>
             <div className="glass-panel px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 text-destructive animate-pulse">
-              <span className="w-2 h-2 rounded-full bg-destructive" /> LIVE
+              <span className="w-2 h-2 rounded-full bg-destructive" /> LIVE STREAM
             </div>
           </div>
           
@@ -146,7 +158,7 @@ export default function Dashboard() {
                 <p className="text-white/40 text-sm font-medium">{selectedZone.state}</p>
               </div>
 
-              {zoneData && (
+              {zoneData ? (
                 <>
                   <div className="grid grid-cols-2 gap-4">
                     <MetricCard icon={<Thermometer className="w-4 h-4" />} label="Temp" value={`${zoneData.weather.temp}°C`} />
@@ -157,7 +169,7 @@ export default function Dashboard() {
 
                   <div className="space-y-3">
                     <Button variant="outline" className="w-full justify-between glass-panel border-white/10 text-white font-bold" onClick={generateAIAlert} disabled={loadingAnalysis}>
-                      {loadingAnalysis ? "Analyzing Risk..." : "Generate AI Analysis"}
+                      {loadingAnalysis ? <span className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Analyzing Risk...</span> : "Generate AI Analysis"}
                       <ChevronRight className="w-4 h-4" />
                     </Button>
                     <div className="flex gap-2">
@@ -191,6 +203,11 @@ export default function Dashboard() {
                     </ScrollArea>
                   )}
                 </>
+              ) : (
+                <div className="flex flex-col items-center justify-center flex-1 space-y-2">
+                  <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                  <p className="text-white/20 text-xs">Fetching weather & hotspot data...</p>
+                </div>
               )}
             </div>
           ) : (

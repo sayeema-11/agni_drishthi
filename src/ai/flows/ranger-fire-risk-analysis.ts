@@ -44,12 +44,11 @@ const rangerFireRiskAnalysisPrompt = ai.definePrompt({
   name: 'rangerFireRiskAnalysisPrompt',
   input: { schema: RangerFireRiskAnalysisInputSchema },
   output: { schema: RangerFireRiskAnalysisOutputSchema },
-  model: 'llama-3.1-8b-instant', // Specify Groq model here
+  model: 'googleai/gemini-1.5-flash',
   config: {
     temperature: 0.3,
-    response_format: { type: 'json_object' },
   },
-  system: `You are AGNI-DRISHTI, AI forest fire risk analyst for Indian forests. Respond ONLY with valid JSON: {"risk_score": 0-100 int, "risk_level": "LOW|MEDIUM|HIGH|EXTREME", "primary_factors": "2 sentences", "spread_direction": "compass", "spread_radius_km": 1-20, "action_plan": ["a1","a2","a3"], "alert_english": "sentence", "alert_hindi": "sentence in Hindi script", "alert_kannada": "sentence in Kannada script", "forecast_summary": "2 sentences"}`,
+  system: `You are AGNI-DRISHTI, AI forest fire risk analyst for Indian forests. Respond ONLY with valid JSON matching the output schema.`,
   prompt: `Zone: {{{name}}}, {{{state}}}. Temp {{{temp}}}°C, Humidity {{{humidity}}}%, Wind {{{wind}}} km/h from {{{direction}}}. Hotspots within 50km: {{{hotspots}}}. Month: {{{month}}}. Indian fire season Feb-June. Extreme thresholds: temp>35, humidity<20, wind>40, hotspots>3. Analyze.`,
 });
 
