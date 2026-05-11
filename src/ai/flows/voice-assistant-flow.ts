@@ -9,7 +9,6 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import wav from 'wav';
-import { googleAI } from '@genkit-ai/google-genai';
 
 const VoiceAssistantInputSchema = z.object({
   query: z.string().describe('The user transcription to respond to.'),
@@ -36,7 +35,10 @@ async function toWav(
     });
 
     let bufs = [] as any[];
-    writer.on('error', reject);
+    writer.on('error', (err) => {
+      console.error('WAV Writer Error:', err);
+      reject(err);
+    });
     writer.on('data', function (d) {
       bufs.push(d);
     });
@@ -56,7 +58,7 @@ const brainPrompt = ai.definePrompt({
   system: `You are the Agni-Drishti Voice Assistant, a high-intelligence forest fire early warning agent for India. 
   Your goal is to provide concise, accurate, and professional information.
   DO NOT HALLUCINATE. Only talk about:
-  - Forest fire risks and weather impacts.
+  - Forest fire risks and weather impacts in India.
   - Agni-Drishti system features (Satellites MODIS/VIIRS, Citizen reporting).
   - Safety advice for residents near forest fires.
   - Contacting Range Officers.
@@ -77,38 +79,46 @@ const voiceAssistantFlow = ai.defineFlow(
     outputSchema: VoiceAssistantOutputSchema,
   },
   async (input) => {
-    // 1. Generate text response
-    const { output: textResponse } = await brainPrompt(input);
-    const finalContent = textResponse || "I am processing your request.";
+    try {
+      // 1. Generate text response
+      const { output: textResponse } = await brainPrompt(input);
+      const finalContent = textResponse || "I am analyzing the satellite grid. How can I help you with fire safety?";
 
-    // 2. Generate audio response
-    const { media } = await ai.generate({
-      model: googleAI.model('gemini-2.5-flash-preview-tts'),
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Algenib' },
+      // 2. Generate audio response
+      const { media } = await ai.generate({
+        model: 'googleai/gemini-2.5-flash-preview-tts',
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            },
           },
         },
-      },
-      prompt: finalContent,
-    });
+        prompt: finalContent,
+      });
 
-    if (!media || !media.url) {
-      throw new Error('No audio media returned from TTS engine.');
+      if (!media || !media.url) {
+        throw new Error('No audio media returned from TTS engine.');
+      }
+
+      const audioBuffer = Buffer.from(
+        media.url.substring(media.url.indexOf(',') + 1),
+        'base64'
+      );
+
+      const wavBase64 = await toWav(audioBuffer);
+
+      return {
+        text: finalContent,
+        audio: 'data:audio/wav;base64,' + wavBase64,
+      };
+    } catch (error: any) {
+      console.error("Flow execution error:", error);
+      return {
+        text: "I'm having trouble connecting to the intelligence grid right now. Please try again in a moment.",
+        audio: "" // UI will handle empty audio
+      };
     }
-
-    const audioBuffer = Buffer.from(
-      media.url.substring(media.url.indexOf(',') + 1),
-      'base64'
-    );
-
-    const wavBase64 = await toWav(audioBuffer);
-
-    return {
-      text: finalContent,
-      audio: 'data:audio/wav;base64,' + wavBase64,
-    };
   }
 );
