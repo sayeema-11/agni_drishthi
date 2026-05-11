@@ -19,7 +19,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          # Removed cache: 'npm' to prevent errors when package-lock.json is missing
           
       - name: Install dependencies
         run: npm install
@@ -27,7 +26,7 @@ jobs:
       - name: Build with Next.js
         run: npm run build
         env:
-          # Providing placeholder or secret values to ensure build-time static generation doesn't fail
+          # Providing placeholder values to ensure build-time static generation doesn't fail
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY || 'build-time-placeholder' }}
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'build-time-placeholder' }}
           GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY || 'build-time-placeholder' }}

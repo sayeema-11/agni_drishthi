@@ -1,4 +1,3 @@
-
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -8,7 +7,7 @@ import { getAgniStats } from '@/lib/stats-service';
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  // Fetch stats directly from the service instead of an internal HTTP fetch
+  // Fetch stats directly from the service to avoid internal fetch issues on Vercel
   const stats = await getAgniStats();
 
   return (

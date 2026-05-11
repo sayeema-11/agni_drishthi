@@ -3,17 +3,15 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 
 /**
  * Shared service to fetch live statistics for Agni-Drishti.
- * Refactored to allow Server Components to fetch data directly during build time
- * without needing internal API calls, resolving Vercel deployment issues.
+ * Used by Server Components to avoid internal API fetch failures during Vercel builds.
  */
 export async function getAgniStats() {
   const { firestore: db } = initializeFirebase();
   
   try {
-    // 1. Fetch Live Fires baseline
+    // 1. Fetch Live Fires baseline from NASA FIRMS proxy (or fallback)
     let firesToday = 18; 
     try {
-      // Use a timeout or handle failure for build-time resilience
       const res = await fetch('https://firms.modaps.eosdis.nasa.gov/data/active_fire/suomi-npp-viirs-c2/csv/J1_VIIRS_C2_Southern_Asia_24h.csv', { next: { revalidate: 1800 } });
       if (res.ok) {
         const text = await res.text();

@@ -5,10 +5,10 @@ AI-powered forest fire early warning system for India. Integrates NASA FIRMS sat
 ## 🚀 Deployment Instructions
 
 ### 1. GitHub CI/CD
-This project includes a `.github/workflows/nextjs.yml` file. When you push to GitHub, it will automatically run a build check. The workflow is now optimized to use `npm install` so it will work even if your initial upload is missing a `package-lock.json`.
+This project includes a `.github/workflows/nextjs.yml` file. When you push to GitHub, it will automatically run a build check. The workflow is optimized to use `npm install` so it will work even if your initial upload is missing a `package-lock.json`.
 
 ### 2. Vercel (FIXING 404 ERRORS)
-If you see a 404 error on Vercel after deployment, it is almost certainly because the **Environment Variables** are missing. Vercel requires these to build the pages correctly.
+If you see a 404 error on Vercel after deployment, it is because the **Environment Variables** are missing. Vercel requires these to build the pages correctly.
 
 1. **Import to Vercel**: Connect your GitHub repo.
 2. **Add Environment Variables**: In Vercel Project Settings (Settings -> Environment Variables), add these EXACTLY:
