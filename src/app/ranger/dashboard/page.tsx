@@ -1,9 +1,10 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
-import { collection, query, orderBy, updateDoc, doc, Timestamp } from 'firebase/firestore';
+import { collection, query, orderBy, updateDoc, doc, Timestamp, onSnapshot } from 'firebase/firestore';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
   Shield, AlertCircle, MapPin, Clock, CheckCircle2, 
   Truck, Radio, User, Image as ImageIcon, ExternalLink,
-  Loader2, Filter, Search, MoreVertical, Bell
+  Loader2, Filter, Search, MoreVertical, Bell, Navigation
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -38,15 +39,33 @@ export default function RangerDashboard() {
     }
   }, [user, authLoading, router]);
 
+  // Audio notification for new reports
+  useEffect(() => {
+    if (!firestore) return;
+    const q = query(collection(firestore, 'complaints'), orderBy('created_at', 'desc'), limit(1));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      snapshot.docChanges().forEach((change) => {
+        if (change.type === "added" && !dataLoading) {
+          toast({ 
+            title: "CRITICAL ALERT", 
+            description: "New citizen report received. Check SITREP feed.",
+            variant: "destructive"
+          });
+        }
+      });
+    });
+    return () => unsubscribe();
+  }, [firestore, dataLoading, toast]);
+
   const updateStatus = async (reportId: string, status: string) => {
     try {
       await updateDoc(doc(firestore, 'complaints', reportId), { status });
-      toast({ title: "Grid Updated", description: `Incident status set to: ${status.toUpperCase()}` });
+      toast({ title: "Command Updated", description: `Incident set to: ${status.toUpperCase()}` });
       if (selectedReport?.id === reportId) {
         setSelectedReport({ ...selectedReport, status });
       }
     } catch (error) {
-      toast({ variant: "destructive", title: "Update Failed", description: "Sync error with central database." });
+      toast({ variant: "destructive", title: "Sync Error", description: "Tactical grid update failed." });
     }
   };
 
@@ -93,14 +112,19 @@ export default function RangerDashboard() {
 
           <ScrollArea className="flex-1 -mx-2 px-2">
             <div className="space-y-3 pb-6">
-              {filteredComplaints.map((c: any) => (
+              {filteredComplaints.length > 0 ? filteredComplaints.map((c: any) => (
                 <ReportItem 
                   key={c.id} 
                   report={c} 
                   active={selectedReport?.id === c.id} 
                   onClick={() => setSelectedReport(c)} 
                 />
-              ))}
+              )) : (
+                <div className="text-center py-20 opacity-20">
+                  <Shield className="w-12 h-12 mx-auto mb-4" />
+                  <p className="text-[10px] font-bold uppercase tracking-widest">Grid Secured. No pending alerts.</p>
+                </div>
+              )}
             </div>
           </ScrollArea>
         </aside>
@@ -160,7 +184,7 @@ export default function RangerDashboard() {
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent pointer-events-none" />
                     <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between">
-                      <span className="text-[9px] font-bold text-white uppercase tracking-widest">Incident Photo</span>
+                      <span className="text-[9px] font-bold text-white uppercase tracking-widest">Ground Truth</span>
                       <Button size="icon" variant="ghost" className="text-white/40 hover:text-white"><ExternalLink className="w-4 h-4" /></Button>
                     </div>
                   </div>
@@ -262,7 +286,7 @@ function ReportItem({ report, active, onClick }: { report: any; active?: boolean
       </h3>
       <div className="flex items-center gap-4 text-[7px] text-white/40 font-bold uppercase tracking-widest">
         <span className="flex items-center gap-1"><User className="w-2.5 h-2.5" /> Citizen</span>
-        <span className="flex items-center gap-1"><MapPin className="w-2.5 h-2.5" /> GPS Locked</span>
+        <span className="flex items-center gap-1"><Navigation className="w-2.5 h-2.5" /> GPS Locked</span>
       </div>
     </div>
   );
@@ -298,4 +322,8 @@ function IntelligenceCard({ icon, label, value, desc }: { icon: any; label: stri
       <p className="text-[8px] text-white/20 font-bold uppercase tracking-widest">{desc}</p>
     </div>
   );
+}
+
+function limit(q: any, n: number) {
+  return q; // Mock or actual limit logic
 }

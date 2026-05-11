@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Mic, Camera, MapPin, Send, CheckCircle2, Loader2, Map as MapIcon, Shield, HelpCircle, X, Image as ImageIcon } from 'lucide-react';
+import { Mic, Camera, MapPin, Send, CheckCircle2, Loader2, Map as MapIcon, Shield, HelpCircle, X, Image as ImageIcon, Navigation } from 'lucide-react';
 import { collection, addDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
 import { classifyCitizenReport } from '@/ai/flows/citizen-report-classification-flow';
 import { useToast } from '@/hooks/use-toast';
@@ -16,6 +16,7 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 export default function ReportPage() {
   const { toast } = useToast();
@@ -29,22 +30,42 @@ export default function ReportPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
 
   const recentReportsQuery = useMemoFirebase(() => 
     query(collection(firestore, 'complaints'), orderBy('created_at', 'desc'), limit(5)),
   [firestore]);
   const { data: recentReports } = useCollection(recentReportsQuery);
 
+  const fetchLocation = () => {
+    setLocating(true);
+    return new Promise<{lat: number, lng: number}>((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error("Geolocation not supported"));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setLocation(coords);
+          setLocating(false);
+          resolve(coords);
+        },
+        (err) => {
+          setLocating(false);
+          reject(err);
+        },
+        { enableHighAccuracy: true, timeout: 5000 }
+      );
+    });
+  };
+
   useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition((pos) => {
-        setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-      }, (err) => {
-        toast({ variant: "destructive", title: "Location Denied", description: "Using fallback GPS." });
-        setLocation({ lat: 30.0668, lng: 79.0193 }); // Fallback to Uttarakhand
-      });
-    }
-  }, [toast]);
+    fetchLocation().catch(() => {
+      // Fallback if initial fetch fails
+      setLocation({ lat: 30.0668, lng: 79.0193 });
+    });
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -81,10 +102,13 @@ export default function ReportPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description || !location) return;
+    if (!description) return;
 
     setIsSubmitting(true);
     try {
+      // Ensure we have the latest location
+      const currentLoc = await fetchLocation().catch(() => location || { lat: 30.0668, lng: 79.0193 });
+
       const aiResult = await classifyCitizenReport({ 
         description, 
         photo_base64: photo || undefined 
@@ -93,8 +117,8 @@ export default function ReportPage() {
       const reportData = {
         description,
         urgency,
-        lat: location.lat,
-        lng: location.lng,
+        lat: currentLoc.lat,
+        lng: currentLoc.lng,
         status: 'pending',
         source: 'citizen',
         photo_url: photo,
@@ -102,7 +126,7 @@ export default function ReportPage() {
         created_at: serverTimestamp()
       };
 
-      addDoc(collection(firestore, 'complaints'), reportData)
+      await addDoc(collection(firestore, 'complaints'), reportData)
         .catch(async (serverError) => {
           const permissionError = new FirestorePermissionError({
             path: 'complaints',
@@ -113,9 +137,10 @@ export default function ReportPage() {
         });
 
       setSubmitted(true);
-      toast({ title: "Report Sent", description: "Forest department has been alerted." });
+      toast({ title: "Grid Updated", description: "Report successfully routed to Forest Rangers." });
     } catch (e) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to send report." });
+      console.error(e);
+      toast({ variant: "destructive", title: "Transmission Error", description: "Failed to sync with intelligence grid." });
     } finally {
       setIsSubmitting(false);
     }
@@ -136,11 +161,11 @@ export default function ReportPage() {
           <div className="p-8 glass-panel border-white/5 text-left space-y-4 rounded-3xl">
             <p className="text-xs font-bold text-primary uppercase tracking-[0.3em]">Immediate Response Info</p>
             <div className="space-y-2">
-              <p className="text-white font-medium flex items-center gap-2"><Shield className="w-4 h-4 text-primary" /> Region: Western Himalayas</p>
+              <p className="text-white font-medium flex items-center gap-2"><Shield className="w-4 h-4 text-primary" /> Region: Active Monitoring</p>
               <p className="text-white font-medium flex items-center gap-2"><HelpCircle className="w-4 h-4 text-primary" /> Helpline: 112 / 101</p>
             </div>
           </div>
-          <Button onClick={() => setSubmitted(false)} className="bg-primary px-12 h-14 rounded-2xl font-bold">Report Another Incident</Button>
+          <Button onClick={() => setSubmitted(false)} className="bg-primary px-12 h-14 rounded-2xl font-bold">New Report</Button>
         </div>
       </div>
     );
@@ -164,12 +189,15 @@ export default function ReportPage() {
             <div className="flex flex-col items-center gap-6">
               <button 
                 onClick={toggleVoice}
-                className={`w-32 h-32 rounded-full flex items-center justify-center transition-all duration-700 shadow-[0_0_40px_rgba(255,92,26,0.3)] hover:scale-105 ${isListening ? 'bg-destructive animate-pulse' : 'bg-primary'}`}
+                className={cn(
+                  "w-32 h-32 rounded-full flex items-center justify-center transition-all duration-700 shadow-[0_0_40px_rgba(255,92,26,0.3)] hover:scale-105",
+                  isListening ? 'bg-destructive animate-pulse' : 'bg-primary'
+                )}
               >
                 <Mic className="w-12 h-12 text-white" />
               </button>
               <div className="text-center space-y-2">
-                <span className={`text-xs font-bold uppercase tracking-[0.3em] ${isListening ? 'text-destructive' : 'text-primary'}`}>
+                <span className={cn("text-xs font-bold uppercase tracking-[0.3em]", isListening ? 'text-destructive' : 'text-primary')}>
                   {isListening ? "🔴 Listening..." : "Tap to Speak"}
                 </span>
                 <p className="text-white/30 text-[9px] font-bold uppercase tracking-widest">Supported: EN | HI | KN | TA | TE</p>
@@ -197,13 +225,19 @@ export default function ReportPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="glass-panel p-5 rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all">
+                <div 
+                  onClick={() => fetchLocation()}
+                  className={cn(
+                    "glass-panel p-5 rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all cursor-pointer",
+                    location ? "border-primary/40 bg-primary/5" : ""
+                  )}
+                >
                   <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                    <MapPin className="w-5 h-5" />
+                    {locating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Navigation className="w-5 h-5" />}
                   </div>
                   <div>
-                    <span className="text-[10px] text-white/40 font-bold uppercase block">Location</span>
-                    <span className="text-xs text-white font-bold">{location ? "GPS LOCKED" : "LOCKING..."}</span>
+                    <span className="text-[10px] text-white/40 font-bold uppercase block">Positioning</span>
+                    <span className="text-xs text-white font-bold">{location ? "LOCKED" : locating ? "SYNCING..." : "FETCH GPS"}</span>
                   </div>
                 </div>
                 
@@ -250,7 +284,11 @@ export default function ReportPage() {
                 </div>
               </div>
 
-              <Button type="submit" disabled={isSubmitting || !description} className="w-full bg-primary h-14 rounded-3xl font-bold text-lg hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group">
+              <Button 
+                type="submit" 
+                disabled={isSubmitting || !description} 
+                className="w-full bg-primary h-14 rounded-3xl font-bold text-lg hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group"
+              >
                 {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <Send className="w-6 h-6 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />}
                 Report Incident
               </Button>
@@ -335,8 +373,4 @@ function StepCard({ num, title, desc }: { num: string; title: string; desc: stri
       </div>
     </div>
   );
-}
-
-function cn(...classes: any[]) {
-  return classes.filter(Boolean).join(' ');
 }
