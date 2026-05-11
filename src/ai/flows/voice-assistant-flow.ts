@@ -29,7 +29,6 @@ const VoiceAssistantOutputSchema = z.object({
 });
 export type VoiceAssistantOutput = z.infer<typeof VoiceAssistantOutputSchema>;
 
-// Tool to find nearest forest
 const findNearestForest = ai.defineTool(
   {
     name: 'findNearestForest',
@@ -101,7 +100,7 @@ const brainPrompt = ai.definePrompt({
   
   INTENT RULES:
   - If the user asks you to "report smoke", "fire", or "report for me": set intent to "SUBMIT_REPORT" and extract description. 
-  - If coordinates (lat/lng) are provided, ALWAYS use findNearestForest tool to identify proximity. Mention the nearest forest name naturally.
+  - If coordinates (lat/lng) are provided, ALWAYS use findNearestForest tool to identify proximity. Mention the nearest forest name naturally in your speech.
   - If user asks to "locate" or "find" a specific place (e.g., "Locate Avalahalli"), set redirectTo to "/dashboard" and locateZone to the place name.
   
   CONTENT RULES:

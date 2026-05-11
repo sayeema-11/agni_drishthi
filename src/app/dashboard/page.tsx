@@ -47,7 +47,6 @@ export default function Dashboard() {
   const [currentTime, setCurrentTime] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   
-  // Responsive sidebar states
   const [showLeftSidebar, setShowLeftSidebar] = useState(false);
 
   useEffect(() => {
@@ -85,7 +84,7 @@ export default function Dashboard() {
       const data = await res.json();
       setZoneData(data);
     } catch (e) {
-      // Errors handled by central error boundary
+      console.error("Intelligence Fetch Error:", e);
     }
   };
 
@@ -126,7 +125,6 @@ export default function Dashboard() {
       <Navbar />
 
       <div className="flex-1 relative mt-14 overflow-hidden">
-        {/* Main Map Container */}
         <div className="absolute inset-0 z-0">
           <MapClient 
             zones={zones} 
@@ -137,7 +135,6 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Top Floating Bar - Redesigned for all screens */}
         <div className="absolute top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
           <div className="liquid-glass h-10 rounded-full px-4 md:px-5 flex items-center gap-3 md:gap-4 shadow-2xl max-w-2xl w-full pointer-events-auto">
             <div className="flex items-center gap-2 md:gap-3 shrink-0">
@@ -183,7 +180,6 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Left Sidebar - Mobile Overlay / Desktop Aside */}
         <aside className={cn(
           "absolute top-20 left-4 bottom-20 w-64 md:w-52 z-40 flex flex-col transition-all duration-300 pointer-events-none",
           showLeftSidebar ? "translate-x-0" : "-translate-x-[calc(100%+20px)] md:translate-x-0"
@@ -242,7 +238,6 @@ export default function Dashboard() {
           </div>
         </aside>
 
-        {/* Right Info Panel - Adaptive Positioning */}
         <aside className={cn(
           "absolute z-40 flex flex-col pointer-events-none transition-all duration-500 ease-in-out",
           selectedZone 

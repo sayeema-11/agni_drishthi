@@ -112,7 +112,6 @@ export function ChatAssistant() {
     setIsThinking(true);
 
     try {
-      // Proactively fetch location for all inputs to provide spatial context
       const location = await fetchCurrentLocation();
       
       const result = await voiceAssistant({ 
