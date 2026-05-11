@@ -20,6 +20,7 @@ const ZONES = [
   {id: "silent-valley", name:"Silent Valley National Park", lat:11.1300, lng:76.4300, state:"Kerala", type: "National Park"},
   {id: "eravikulam", name:"Eravikulam National Park", lat:10.2000, lng:77.0800, state:"Kerala", type: "National Park"},
   {id: "guindy", name:"Guindy National Park", lat:13.0100, lng:80.2200, state:"Tamil Nadu", type: "Smallest National Park"},
+  {id: "bannerghatta", name:"Bannerghatta Biological Park", lat:12.8000, lng:77.5700, state:"Karnataka", type: "Biological Park"},
 
   // EAST & NORTH-EAST
   {id: "kaziranga", name:"Kaziranga National Park", lat:26.5775, lng:93.1711, state:"Assam", type: "National Park"},
@@ -40,7 +41,8 @@ const ZONES = [
   {id: "gir", name:"Gir National Park", lat:21.1243, lng:70.8242, state:"Gujarat", type: "National Park"},
   {id: "melghat", name:"Melghat Tiger Reserve", lat:21.4533, lng:77.1547, state:"Maharashtra", type: "Tiger Reserve"},
   {id: "tadoba", name:"Tadoba Andhari Tiger Reserve", lat:20.2100, lng:79.3100, state:"Maharashtra", type: "Tiger Reserve"},
-  {id: "marine-gujarat", name:"Marine National Park", lat:22.5000, lng:70.0000, state:"Gujarat", type: "Marine Reserve"}
+  {id: "marine-gujarat", name:"Marine National Park", lat:22.5000, lng:70.0000, state:"Gujarat", type: "Marine Reserve"},
+  {id: "sanjay-gandhi", name:"Sanjay Gandhi National Park", lat:19.2200, lng:72.9100, state:"Maharashtra", type: "Urban National Park"}
 ];
 
 const HELP_CENTRES = [
@@ -61,22 +63,19 @@ export async function seedDatabase() {
   
   try {
     const zonesSnap = await getDocs(query(collection(db, 'zones'), limit(1)));
-    // If the database has items but Avalahalli is missing, it will add it due to setDoc with specific ID.
-    // However, for simplicity in demonstration, we just seed everything if empty.
     if (zonesSnap.empty) {
       for (const zone of ZONES) {
         await setDoc(doc(db, 'zones', zone.id), zone);
       }
     } else {
-      // Ensure Avalahalli exists even if other data is there
-      await setDoc(doc(db, 'zones', 'avalahalli'), {
-        id: "avalahalli", 
-        name:"Avalahalli Forest", 
-        lat:13.1186, 
-        lng:77.5857, 
-        state:"Karnataka", 
-        type: "State Forest"
-      }, { merge: true });
+      // Ensure specific important nodes exist even if database has other data
+      const criticalNodes = ["avalahalli", "guindy", "sanjay-gandhi"];
+      for (const nodeId of criticalNodes) {
+        const found = ZONES.find(z => z.id === nodeId);
+        if (found) {
+          await setDoc(doc(db, 'zones', nodeId), found, { merge: true });
+        }
+      }
     }
 
     const helpSnap = await getDocs(query(collection(db, 'help_centres'), limit(1)));
