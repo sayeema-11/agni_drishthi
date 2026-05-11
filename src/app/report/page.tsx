@@ -1,31 +1,34 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Mic, Camera, MapPin, Send, CheckCircle2, Loader2, Map as MapIcon, HelpCircle } from 'lucide-react';
+import { Mic, Camera, MapPin, Send, CheckCircle2, Loader2, Map as MapIcon, Shield, HelpCircle, X, Image as ImageIcon } from 'lucide-react';
 import { collection, addDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
 import { classifyCitizenReport } from '@/ai/flows/citizen-report-classification-flow';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import Image from 'next/image';
 
 export default function ReportPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [description, setDescription] = useState("");
   const [urgency, setUrgency] = useState("medium");
-  const [location, setLocation] = useState<any>(null);
+  const [location, setLocation] = useState<{lat: number, lng: number} | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
 
   const recentReportsQuery = useMemoFirebase(() => 
     query(collection(firestore, 'complaints'), orderBy('created_at', 'desc'), limit(5)),
@@ -41,7 +44,19 @@ export default function ReportPage() {
         setLocation({ lat: 30.0668, lng: 79.0193 }); // Fallback to Uttarakhand
       });
     }
-  }, []);
+  }, [toast]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhoto(reader.result as string);
+        toast({ title: "Photo Captured", description: "Image attached to report." });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const toggleVoice = () => {
     if (!('webkitSpeechRecognition' in window)) {
@@ -70,7 +85,10 @@ export default function ReportPage() {
 
     setIsSubmitting(true);
     try {
-      const aiResult = await classifyCitizenReport({ description });
+      const aiResult = await classifyCitizenReport({ 
+        description, 
+        photo_base64: photo || undefined 
+      });
 
       const reportData = {
         description,
@@ -79,6 +97,7 @@ export default function ReportPage() {
         lng: location.lng,
         status: 'pending',
         source: 'citizen',
+        photo_url: photo,
         ai_classification: aiResult,
         created_at: serverTimestamp()
       };
@@ -145,15 +164,15 @@ export default function ReportPage() {
             <div className="flex flex-col items-center gap-6">
               <button 
                 onClick={toggleVoice}
-                className={`w-40 h-40 rounded-full flex items-center justify-center transition-all duration-700 shadow-[0_0_60px_rgba(255,92,26,0.3)] hover:scale-105 ${isListening ? 'bg-destructive animate-pulse' : 'bg-primary'}`}
+                className={`w-32 h-32 rounded-full flex items-center justify-center transition-all duration-700 shadow-[0_0_40px_rgba(255,92,26,0.3)] hover:scale-105 ${isListening ? 'bg-destructive animate-pulse' : 'bg-primary'}`}
               >
-                <Mic className="w-16 h-16 text-white" />
+                <Mic className="w-12 h-12 text-white" />
               </button>
               <div className="text-center space-y-2">
-                <span className={`text-sm font-bold uppercase tracking-[0.3em] ${isListening ? 'text-destructive' : 'text-primary'}`}>
+                <span className={`text-xs font-bold uppercase tracking-[0.3em] ${isListening ? 'text-destructive' : 'text-primary'}`}>
                   {isListening ? "🔴 Listening..." : "Tap to Speak"}
                 </span>
-                <p className="text-white/30 text-[10px] font-bold uppercase tracking-widest">Supported: EN | HI | KN | TA | TE</p>
+                <p className="text-white/30 text-[9px] font-bold uppercase tracking-widest">Supported: EN | HI | KN | TA | TE</p>
               </div>
             </div>
 
@@ -164,7 +183,7 @@ export default function ReportPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="e.g. Smoke visible near the valley north of Chamoli village..." 
-                  className="glass-panel border-white/10 text-white min-h-[160px] rounded-3xl p-6 focus:border-primary/50 transition-colors"
+                  className="glass-panel border-white/10 text-white min-h-[140px] rounded-3xl p-6 focus:border-primary/50 transition-colors text-sm"
                 />
               </div>
 
@@ -178,7 +197,7 @@ export default function ReportPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="glass-panel p-6 rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all">
+                <div className="glass-panel p-5 rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all">
                   <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                     <MapPin className="w-5 h-5" />
                   </div>
@@ -187,16 +206,51 @@ export default function ReportPage() {
                     <span className="text-xs text-white font-bold">{location ? "GPS LOCKED" : "LOCKING..."}</span>
                   </div>
                 </div>
-                <div className="glass-panel p-6 rounded-3xl border-white/5 flex items-center gap-4 opacity-50 cursor-not-allowed">
-                  <Camera className="text-white/40 w-5 h-5" />
-                  <div>
-                    <span className="text-[10px] text-white/40 font-bold uppercase block">Photo Proof</span>
-                    <span className="text-xs text-white/40 font-bold uppercase">SECURE UPLOAD</span>
-                  </div>
+                
+                <div 
+                  onClick={() => fileInputRef.current?.click()}
+                  className={cn(
+                    "glass-panel p-5 rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all cursor-pointer relative overflow-hidden",
+                    photo && "border-primary/40 bg-primary/5"
+                  )}
+                >
+                  <input 
+                    type="file" 
+                    accept="image/*" 
+                    className="hidden" 
+                    ref={fileInputRef} 
+                    onChange={handleFileChange} 
+                  />
+                  {photo ? (
+                    <div className="flex items-center gap-3 w-full">
+                      <div className="w-10 h-10 rounded-lg overflow-hidden border border-white/10 relative">
+                        <Image src={photo} alt="Preview" fill className="object-cover" />
+                      </div>
+                      <div className="flex-1">
+                        <span className="text-[10px] text-primary font-bold uppercase block">Photo Ready</span>
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); setPhoto(null); }}
+                          className="text-[8px] text-white/40 hover:text-destructive flex items-center gap-1 mt-0.5"
+                        >
+                          <X className="w-2 h-2" /> Remove
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                        <Camera className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-white/40 font-bold uppercase block">Photo Proof</span>
+                        <span className="text-xs text-white font-bold uppercase">Attach</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 
-              <Button type="submit" disabled={isSubmitting || !description} className="w-full bg-primary h-16 rounded-3xl font-bold text-xl hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group">
+              <Button type="submit" disabled={isSubmitting || !description} className="w-full bg-primary h-14 rounded-3xl font-bold text-lg hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group">
                 {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <Send className="w-6 h-6 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />}
                 Report Incident
               </Button>
@@ -206,8 +260,8 @@ export default function ReportPage() {
 
         <section className="space-y-16">
           <div className="space-y-6">
-            <h2 className="text-4xl font-headline font-bold text-white tracking-tight">Mission Execution</h2>
-            <div className="grid gap-6">
+            <h2 className="text-3xl font-headline font-bold text-white tracking-tight">Mission Execution</h2>
+            <div className="grid gap-4">
               <StepCard num="01" title="Telemetry Lock" desc="Your report is instantly GPS-tagged and encrypted." />
               <StepCard num="02" title="AI Validation" desc="Gemini classifies smoke type and urgency using vision-logic." />
               <StepCard num="03" title="Tactical Routing" desc="Matched to the exact Range Officer covering your coordinates." />
@@ -217,7 +271,7 @@ export default function ReportPage() {
 
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold uppercase tracking-[0.3em] text-white/40">Verified Local Intel</h3>
+              <h3 className="text-xs font-bold uppercase tracking-[0.3em] text-white/40">Verified Local Intel</h3>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
                 <span className="text-[10px] font-bold text-primary uppercase">Live Feed</span>
@@ -228,7 +282,10 @@ export default function ReportPage() {
                 <div key={report.id} className="liquid-glass p-6 rounded-3xl border-white/5 animate-in slide-in-from-top duration-700 scan-line group">
                   <div className="flex justify-between items-start mb-4">
                     <Badge className="bg-white/10 text-white/60 border-none text-[8px]">SOURCE: CITIZEN</Badge>
-                    <span className="text-[9px] text-white/20 font-bold">RECENT</span>
+                    <div className="flex items-center gap-2">
+                      {report.photo_url && <ImageIcon className="w-3 h-3 text-primary" />}
+                      <span className="text-[9px] text-white/20 font-bold uppercase">Recent</span>
+                    </div>
                   </div>
                   <p className="text-sm text-white/70 leading-relaxed italic group-hover:text-white transition-colors">"{report.description}"</p>
                 </div>
@@ -257,7 +314,10 @@ function UrgencyItem({ value, color, label }: { value: string; color: string; la
       <RadioGroupItem value={value} id={value} className="sr-only peer" />
       <Label 
         htmlFor={value}
-        className={`flex flex-col items-center justify-center h-24 rounded-2xl border-2 cursor-pointer transition-all ${colors[color]} hover:bg-white/5 font-bold uppercase text-[9px] tracking-tighter text-center px-2`}
+        className={cn(
+          "flex flex-col items-center justify-center h-20 rounded-2xl border-2 cursor-pointer transition-all hover:bg-white/5 font-bold uppercase text-[8px] tracking-tighter text-center px-2 leading-tight",
+          colors[color]
+        )}
       >
         {label}
       </Label>
@@ -267,18 +327,16 @@ function UrgencyItem({ value, color, label }: { value: string; color: string; la
 
 function StepCard({ num, title, desc }: { num: string; title: string; desc: string }) {
   return (
-    <div className="glass-panel p-8 rounded-3xl border-white/5 flex gap-6 group hover:border-primary/20 transition-all">
-      <div className="text-3xl font-headline font-bold text-primary/20 group-hover:text-primary transition-colors">{num}</div>
-      <div className="space-y-2">
-        <h4 className="text-white font-bold text-lg">{title}</h4>
-        <p className="text-white/40 text-sm leading-relaxed">{desc}</p>
+    <div className="glass-panel p-6 rounded-3xl border-white/5 flex gap-6 group hover:border-primary/20 transition-all">
+      <div className="text-2xl font-headline font-bold text-primary/20 group-hover:text-primary transition-colors">{num}</div>
+      <div className="space-y-1">
+        <h4 className="text-white font-bold text-base">{title}</h4>
+        <p className="text-white/40 text-xs leading-relaxed">{desc}</p>
       </div>
     </div>
   );
 }
 
-function Shield({ className, ...props }: any) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
-  );
+function cn(...classes: any[]) {
+  return classes.filter(Boolean).join(' ');
 }
