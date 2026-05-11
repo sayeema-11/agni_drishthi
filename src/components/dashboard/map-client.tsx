@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap, LayersControl, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { LocateFixed } from 'lucide-react';
+import { LocateFixed, Map as MapIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 // Fix for default marker icons
@@ -24,17 +24,24 @@ const userIcon = L.divIcon({
   iconAnchor: [8, 8],
 });
 
+// Custom Zone Icon
+const zoneIcon = (color: string) => L.divIcon({
+  html: `<div class="w-8 h-8 rounded-full border-4 border-white/20 shadow-2xl flex items-center justify-center transition-all hover:scale-125" style="background-color: ${color}; box-shadow: 0 0 20px ${color}80">
+          <div class="w-2 h-2 bg-white rounded-full"></div>
+         </div>`,
+  className: 'marker-pulse',
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
+});
+
 function SetViewOnSelect({ center }: { center: [number, number] }) {
   const map = useMap();
   useEffect(() => {
-    map.setView(center, 8, { animate: true });
+    map.setView(center, 9, { animate: true });
   }, [center, map]);
   return null;
 }
 
-/**
- * Handles user location marker and map centering
- */
 function LocationMarker() {
   const [position, setPosition] = useState<L.LatLng | null>(null);
   const map = useMapEvents({
@@ -42,9 +49,6 @@ function LocationMarker() {
       setPosition(e.latlng);
       map.flyTo(e.latlng, 12, { animate: true });
     },
-    locationerror(e) {
-      console.error("Location error:", e.message);
-    }
   });
 
   return position === null ? null : (
@@ -56,9 +60,6 @@ function LocationMarker() {
   );
 }
 
-/**
- * Custom UI control for the "Locate Me" button
- */
 function LocateControl() {
   const map = useMap();
   const [isLocating, setIsLocating] = useState(false);
@@ -66,7 +67,6 @@ function LocateControl() {
   const handleLocate = () => {
     setIsLocating(true);
     map.locate();
-    // Reset state after a short delay
     setTimeout(() => setIsLocating(false), 2000);
   };
 
@@ -77,7 +77,6 @@ function LocateControl() {
         size="icon" 
         onClick={handleLocate}
         className={`glass-panel border-white/10 hover:bg-white/20 transition-all ${isLocating ? 'text-primary scale-110 shadow-[0_0_15px_rgba(255,92,26,0.3)]' : 'text-white'}`}
-        title="Locate My Position"
       >
         <LocateFixed className="w-5 h-5" />
       </Button>
@@ -92,7 +91,7 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
     setMounted(true);
   }, []);
 
-  if (!mounted) return <div className="w-full h-full bg-[#0a0f0a] animate-pulse" />;
+  if (!mounted) return <div className="w-full h-full bg-[#0a0f0a]" />;
 
   return (
     <MapContainer 
@@ -106,21 +105,14 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
         <LayersControl.BaseLayer checked name="Dark Matter">
           <TileLayer
             url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+            attribution='&copy; CARTO'
           />
         </LayersControl.BaseLayer>
         
         <LayersControl.BaseLayer name="Satellite View">
           <TileLayer
             url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-            attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EBP, and the GIS User Community'
-          />
-        </LayersControl.BaseLayer>
-
-        <LayersControl.BaseLayer name="Street Map">
-          <TileLayer
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            attribution='&copy; Esri'
           />
         </LayersControl.BaseLayer>
       </LayersControl>
@@ -130,29 +122,23 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
       
       {selectedZoneCenter && <SetViewOnSelect center={selectedZoneCenter} />}
 
-      {/* Zone Markers */}
+      {/* Zone Markers - Using Markers for better click interaction */}
       {zones.map((zone: any) => (
-        <CircleMarker 
+        <Marker 
           key={zone.id}
-          center={[zone.lat, zone.lng]}
-          radius={12}
-          pathOptions={{ 
-            color: '#FF5C1A', 
-            fillColor: '#FF5C1A', 
-            fillOpacity: 0.6,
-            weight: 2
-          }}
+          position={[zone.lat, zone.lng]}
+          icon={zoneIcon('#FF5C1A')}
           eventHandlers={{
             click: () => onZoneSelect(zone)
           }}
         >
-          <Popup className="custom-popup">
-            <div className="p-2">
-              <h3 className="font-bold text-white">{zone.name}</h3>
-              <p className="text-xs text-white/60">{zone.state}</p>
+          <Popup className="custom-popup" closeButton={false}>
+            <div className="p-2 text-center">
+              <h3 className="font-bold text-white text-sm">{zone.name}</h3>
+              <p className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1">Click for Analysis</p>
             </div>
           </Popup>
-        </CircleMarker>
+        </Marker>
       ))}
 
       {/* NASA FIRMS Hotspots */}
@@ -160,11 +146,11 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
         <CircleMarker 
           key={`hotspot-${i}`}
           center={[h.lat, h.lng]}
-          radius={4}
+          radius={3}
           pathOptions={{ 
             color: '#FFB830', 
             fillColor: '#FFB830', 
-            fillOpacity: 1,
+            fillOpacity: 0.8,
             stroke: false
           }}
         />
@@ -181,7 +167,7 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
             <div className="p-2 min-w-[150px]">
               <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold">CITIZEN REPORT</span>
               <h3 className="font-bold mt-1 text-white">{c.description}</h3>
-              <p className="text-xs text-white/60 mt-1">Urgency: <span className="text-primary">{c.urgency}</span></p>
+              <p className="text-xs text-white/60 mt-1">Status: <span className="text-primary font-bold">{c.status}</span></p>
             </div>
           </Popup>
         </Marker>
