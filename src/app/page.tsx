@@ -2,43 +2,20 @@
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Flame, Radio, ShieldCheck, Users, ArrowRight } from 'lucide-react';
+import { Flame, Radio, ShieldCheck, Users } from 'lucide-react';
+import { getAgniStats } from '@/lib/stats-service';
 
-async function getStats() {
-  try {
-    // Determine base URL dynamically for production/development
-    const protocol = process.env.NODE_ENV === 'development' ? 'http' : 'https';
-    const host = process.env.VERCEL_URL || 'localhost:9002';
-    // Use an absolute URL for server-side fetching in Next.js
-    const baseUrl = host.includes('localhost') ? `http://${host}` : `${protocol}://${host}`;
-    
-    const res = await fetch(`${baseUrl}/api/stats`, { 
-      next: { revalidate: 60 },
-      cache: 'no-store' // Ensure we get fresh data on the landing page
-    });
-    if (!res.ok) throw new Error();
-    return res.json();
-  } catch (e) {
-    // Fallback data if API is unreachable during build or runtime
-    return { 
-      fires_detected_today: 18, 
-      alerts_sent: 412, 
-      ranger_responses: 189, 
-      citizens_protected: 15200 
-    };
-  }
-}
+export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const stats = await getStats();
+  // Fetch stats directly from the service instead of an internal HTTP fetch
+  const stats = await getAgniStats();
 
   return (
     <div className="min-h-screen bg-[#0a0f0a] selection:bg-primary/40">
       <Navbar />
       
-      {/* Cinematic Hero Section */}
       <section className="relative h-screen flex flex-col items-center justify-center pt-20 overflow-hidden">
-        {/* Animated India Background */}
         <div className="absolute inset-0 z-0 flex items-center justify-center opacity-10 pointer-events-none scale-100">
           <svg viewBox="0 0 800 900" className="w-[80%] h-[80%] fill-transparent stroke-primary stroke-[0.5]">
             <path d="M400 100 L450 150 L420 200 L460 250 L440 300 L480 350 L420 400 L440 450 L400 500 L380 550 L350 520 L300 550 L250 500 L200 450 L220 400 L180 350 L220 300 L200 250 L240 200 L210 150 Z" />
@@ -82,7 +59,6 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Deep Feature Grid */}
       <section className="py-24 px-6 max-w-7xl mx-auto grid md:grid-cols-3 gap-8">
         <FeatureCard 
           icon={<Radio className="text-primary w-10 h-10" />}
