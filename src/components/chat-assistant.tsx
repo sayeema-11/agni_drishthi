@@ -1,8 +1,8 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, X, Sparkles, Volume2, Loader2, MessageSquare, Bot, Trash2, ArrowRight, ShieldCheck, MapPin } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Send, X, Sparkles, Loader2, MessageSquare, Bot, Trash2, ArrowRight, ShieldCheck, MapPin } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { voiceAssistant } from '@/ai/flows/voice-assistant-flow';
@@ -49,7 +49,7 @@ export function ChatAssistant() {
   const fetchCurrentLocation = (): Promise<{lat: number, lng: number}> => {
     return new Promise((resolve) => {
       if (!navigator.geolocation) {
-        resolve({ lat: 30.0668, lng: 79.0193 }); // Fallback to Uttarakhand
+        resolve({ lat: 30.0668, lng: 79.0193 }); 
         return;
       }
       navigator.geolocation.getCurrentPosition(
@@ -82,7 +82,7 @@ export function ChatAssistant() {
       const successMsg: Message = {
         id: Date.now().toString(),
         role: 'assistant',
-        content: `Tactical link established. I've successfully locked your GPS coordinates and submitted the SITREP to the Ranger Command Grid.`,
+        content: `Tactical link established. GPS locked. SITREP submitted to Ranger Command Grid.`,
         timestamp: new Date(),
         isAction: true
       };
@@ -91,7 +91,7 @@ export function ChatAssistant() {
       
     } catch (error) {
       console.error("Action error:", error);
-      toast({ variant: "destructive", title: "Action Failed", description: "Failed to submit autonomous report." });
+      toast({ variant: "destructive", title: "Action Failed", description: "Failed to submit report." });
     } finally {
       setIsExecuting(false);
     }
@@ -199,7 +199,7 @@ export function ChatAssistant() {
                 <div className="text-center py-20 space-y-4 opacity-20">
                   <Bot className="w-12 h-12 mx-auto text-primary" />
                   <p className="text-[9px] font-bold uppercase tracking-[0.2em] max-w-[200px] mx-auto leading-relaxed">
-                    Command established. How can I assist with forest intelligence today?
+                    Command established. How can I assist today?
                   </p>
                 </div>
               )}
@@ -248,7 +248,7 @@ export function ChatAssistant() {
                   <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 animate-pulse">
                     <MapPin className="w-5 h-5 text-primary" />
                   </div>
-                  <span className="text-[8px] font-bold text-primary uppercase tracking-[0.3em] animate-pulse text-center px-4">Locking GPS & Reporting to Grid...</span>
+                  <span className="text-[8px] font-bold text-primary uppercase tracking-[0.3em] animate-pulse text-center px-4">Locking GPS & Syncing...</span>
                 </div>
               )}
             </div>

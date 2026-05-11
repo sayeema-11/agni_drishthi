@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
-import { collection, query, orderBy, updateDoc, doc, Timestamp, onSnapshot } from 'firebase/firestore';
+import { collection, query, orderBy, updateDoc, doc, onSnapshot, limit } from 'firebase/firestore';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
   Shield, AlertCircle, MapPin, Clock, CheckCircle2, 
   Truck, Radio, User, Image as ImageIcon, ExternalLink,
-  Loader2, Filter, Search, MoreVertical, Bell, Navigation
+  Loader2, Filter, Bell, Navigation
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -39,7 +39,6 @@ export default function RangerDashboard() {
     }
   }, [user, authLoading, router]);
 
-  // Audio notification for new reports
   useEffect(() => {
     if (!firestore) return;
     const q = query(collection(firestore, 'complaints'), orderBy('created_at', 'desc'), limit(1));
@@ -84,7 +83,6 @@ export default function RangerDashboard() {
       <Navbar />
 
       <main className="flex-1 mt-20 flex p-6 gap-6 overflow-hidden">
-        {/* Left Sidebar - Live SITREP List */}
         <aside className="w-96 flex flex-col gap-6">
           <header className="flex items-center justify-between">
             <div className="space-y-1">
@@ -95,8 +93,8 @@ export default function RangerDashboard() {
               </div>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" size="icon" className="glass-panel border-white/5 h-8 w-8 text-white/40"><Filter className="w-4 h-4" /></Button>
-              <Button variant="outline" size="icon" className="glass-panel border-white/5 h-8 w-8 text-white/40 relative">
+              <Button variant="outline" size="icon" className="liquid-glass border-white/5 h-8 w-8 text-white/40"><Filter className="w-4 h-4" /></Button>
+              <Button variant="outline" size="icon" className="liquid-glass border-white/5 h-8 w-8 text-white/40 relative">
                 <Bell className="w-4 h-4" />
                 <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full animate-ping" />
               </Button>
@@ -129,7 +127,6 @@ export default function RangerDashboard() {
           </ScrollArea>
         </aside>
 
-        {/* Tactical Detail Area */}
         <section className="flex-1 liquid-glass rounded-[3rem] border-white/5 overflow-hidden flex flex-col relative">
           <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 blur-[120px] rounded-full pointer-events-none -mr-48 -mt-48" />
           
@@ -155,7 +152,7 @@ export default function RangerDashboard() {
                 <div className="flex gap-3">
                   <Button 
                     variant="outline" 
-                    className="glass-panel border-white/5 text-white/60 font-bold rounded-2xl h-12 px-6 gap-2"
+                    className="liquid-glass border-white/5 text-white/60 font-bold rounded-2xl h-12 px-6 gap-2"
                     onClick={() => updateStatus(selectedReport.id, 'dispatched')}
                   >
                     <Truck className="w-4 h-4 text-accent" /> Dispatch
@@ -171,9 +168,8 @@ export default function RangerDashboard() {
               </header>
 
               <div className="grid grid-cols-3 gap-8 flex-1">
-                {/* Visuals & Evidence */}
                 <div className="col-span-1 space-y-6">
-                  <div className="aspect-[4/5] rounded-[2rem] overflow-hidden glass-panel border-white/5 relative group">
+                  <div className="aspect-[4/5] rounded-[2rem] overflow-hidden liquid-glass border-white/5 relative group">
                     {selectedReport.photo_url ? (
                       <Image src={selectedReport.photo_url} alt="Evidence" fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
                     ) : (
@@ -190,7 +186,6 @@ export default function RangerDashboard() {
                   </div>
                 </div>
 
-                {/* Intelligence & AI Classification */}
                 <div className="col-span-2 space-y-8">
                   <div className="grid grid-cols-2 gap-6">
                     <IntelligenceCard 
@@ -219,7 +214,7 @@ export default function RangerDashboard() {
                     />
                   </div>
 
-                  <div className="glass-panel p-8 rounded-[2.5rem] border-white/5 space-y-6 bg-primary/5">
+                  <div className="liquid-glass p-8 rounded-[2.5rem] border-white/5 space-y-6 bg-primary/5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">Confidence Engine</h3>
                       <span className="text-primary font-bold text-xl">{selectedReport.ai_classification?.confidence || 0}%</span>
@@ -231,7 +226,7 @@ export default function RangerDashboard() {
                       />
                     </div>
                     <p className="text-white/40 text-sm leading-relaxed italic">
-                      Interpreted from {selectedReport.source} input. This confidence score reflects the consistency between reported description and AI visual parsing.
+                      Interpreted from {selectedReport.source} input. This confidence score reflects consistency between report and AI vision logic.
                     </p>
                   </div>
                 </div>
@@ -244,7 +239,7 @@ export default function RangerDashboard() {
               </div>
               <div className="space-y-2">
                 <h3 className="text-xl font-bold text-white uppercase tracking-widest">Tactical Standby</h3>
-                <p className="text-white/40 text-sm max-w-xs mx-auto">Select a report from the live feed to initiate intelligence interdiction and response management.</p>
+                <p className="text-white/40 text-sm max-w-xs mx-auto">Select a report from the live feed to initiate intelligence interdiction.</p>
               </div>
             </div>
           )}
@@ -298,7 +293,7 @@ function StatusFilter({ label, active, onClick, color }: { label: string; active
       onClick={onClick}
       className={cn(
         "px-5 py-2 rounded-full text-[9px] font-bold uppercase tracking-widest transition-all shrink-0 border",
-        active ? 'bg-primary text-white border-primary shadow-[0_0_15px_rgba(255,92,26,0.3)]' : 'glass-panel border-white/5 text-white/40 hover:text-white',
+        active ? 'bg-primary text-white border-primary shadow-[0_0_15px_rgba(255,92,26,0.3)]' : 'liquid-glass border-white/5 text-white/40 hover:text-white',
         color && !active && color
       )}
     >
@@ -309,7 +304,7 @@ function StatusFilter({ label, active, onClick, color }: { label: string; active
 
 function IntelligenceCard({ icon, label, value, desc }: { icon: any; label: string; value: string; desc: string }) {
   return (
-    <div className="glass-panel p-6 rounded-3xl border-white/5 space-y-3 hover:border-white/10 transition-all group">
+    <div className="liquid-glass p-6 rounded-3xl border-white/5 space-y-3 hover:border-white/10 transition-all group">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center transition-transform group-hover:scale-110">
           {icon}
@@ -322,8 +317,4 @@ function IntelligenceCard({ icon, label, value, desc }: { icon: any; label: stri
       <p className="text-[8px] text-white/20 font-bold uppercase tracking-widest">{desc}</p>
     </div>
   );
-}
-
-function limit(q: any, n: number) {
-  return q; // Mock or actual limit logic
 }
