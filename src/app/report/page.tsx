@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Mic, Camera, MapPin, Send, CheckCircle2, Loader2, Map as MapIcon, HelpCircle } from 'lucide-react';
 import { collection, addDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
 import { classifyCitizenReport } from '@/ai/flows/citizen-report-classification-flow';
