@@ -1,3 +1,4 @@
+
 import { initializeFirebase } from '@/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 
@@ -12,10 +13,12 @@ export async function getAgniStats() {
     // 1. Fetch Live Fires baseline from NASA FIRMS proxy (or fallback)
     let firesToday = 18; 
     try {
-      const res = await fetch('https://firms.modaps.eosdis.nasa.gov/data/active_fire/suomi-npp-viirs-c2/csv/J1_VIIRS_C2_Southern_Asia_24h.csv', { next: { revalidate: 1800 } });
+      // Use a slightly longer revalidate for build performance
+      const res = await fetch('https://firms.modaps.eosdis.nasa.gov/data/active_fire/suomi-npp-viirs-c2/csv/J1_VIIRS_C2_Southern_Asia_24h.csv', { next: { revalidate: 3600 } });
       if (res.ok) {
         const text = await res.text();
-        firesToday = text.split('\n').length - 2; 
+        const rowCount = text.split('\n').length - 2;
+        firesToday = rowCount > 0 ? rowCount : 18;
       }
     } catch (e) {
       console.warn("Firms fetch failed in service, using baseline.");

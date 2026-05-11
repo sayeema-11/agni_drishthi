@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -169,22 +170,22 @@ export function ChatAssistant() {
 
   return (
     <>
-      <div className="fixed bottom-8 right-8 z-[100]">
+      <div className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-[100]">
         <button
           onClick={toggleAssistant}
           className={cn(
-            "w-14 h-14 rounded-full flex items-center justify-center transition-all duration-500 shadow-2xl hover:scale-110 border border-white/10",
+            "w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center transition-all duration-500 shadow-2xl hover:scale-110 border border-white/10",
             isOpen ? "bg-destructive text-white" : "bg-primary text-white"
           )}
         >
-          {isOpen ? <X className="w-6 h-6" /> : <MessageSquare className="w-6 h-6" />}
+          {isOpen ? <X className="w-5 h-5 md:w-6 md:h-6" /> : <MessageSquare className="w-5 h-5 md:w-6 md:h-6" />}
           {!isOpen && <span className="absolute -top-1 -right-1 w-3 h-3 bg-accent rounded-full animate-ping" />}
         </button>
       </div>
 
       {isOpen && (
-        <div className="fixed bottom-24 right-8 w-[85vw] max-w-[360px] h-[520px] z-[90] flex flex-col liquid-glass rounded-[2.5rem] border-white/5 shadow-2xl animate-in slide-in-from-bottom-10 fade-in duration-500 overflow-hidden">
-          <header className="p-5 border-b border-white/5 flex items-center justify-between shrink-0">
+        <div className="fixed bottom-20 right-4 left-4 md:left-auto md:bottom-24 md:right-8 w-auto md:w-[85vw] md:max-w-[360px] h-[70vh] md:h-[520px] z-[90] flex flex-col liquid-glass rounded-[2rem] md:rounded-[2.5rem] border-white/5 shadow-2xl animate-in slide-in-from-bottom-10 fade-in duration-500 overflow-hidden">
+          <header className="p-4 md:p-5 border-b border-white/5 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
                 <Sparkles className="w-4 h-4 text-primary animate-pulse" />
@@ -197,7 +198,7 @@ export function ChatAssistant() {
             <button onClick={clearChat} className="text-white/20 hover:text-destructive transition-colors p-2"><Trash2 className="w-3 h-3" /></button>
           </header>
 
-          <ScrollArea className="flex-1 p-5" ref={scrollRef}>
+          <ScrollArea className="flex-1 p-4 md:p-5" ref={scrollRef}>
             <div className="space-y-4">
               {messages.length === 0 && (
                 <div className="text-center py-20 space-y-4 opacity-20">
@@ -258,7 +259,7 @@ export function ChatAssistant() {
             </div>
           </ScrollArea>
 
-          <form onSubmit={handleSend} className="p-5 bg-black/40 backdrop-blur-3xl border-t border-white/5 shrink-0">
+          <form onSubmit={handleSend} className="p-4 md:p-5 bg-black/40 backdrop-blur-3xl border-t border-white/5 shrink-0">
             <div className="relative group">
               <Input 
                 value={input}

@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -30,6 +31,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Ensure we can use the app router effectively with parallel/intercepted routes if needed
+  experimental: {
+    // No experimental features needed currently
+  }
 };
 
 export default nextConfig;
