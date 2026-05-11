@@ -3,16 +3,16 @@ import { initializeFirebase } from '@/firebase';
 import { collection, doc, setDoc, getDocs, query, limit } from 'firebase/firestore';
 
 const ZONES = [
-  {id: "ut-forest", name:"Uttarakhand Forest", lat:30.0668, lng:79.0193, state:"Uttarakhand"},
-  {id: "ban-reserve", name:"Bandipur Tiger Reserve", lat:11.6727, lng:76.6343, state:"Karnataka"},
-  {id: "kaziranga", name:"Kaziranga", lat:26.5775, lng:93.1711, state:"Assam"},
-  {id: "west-ghats", name:"Western Ghats", lat:10.3528, lng:76.5120, state:"Kerala"},
-  {id: "sundarbans", name:"Sundarbans", lat:21.9497, lng:88.9088, state:"West Bengal"},
-  {id: "simlipal", name:"Simlipal", lat:21.8437, lng:86.4543, state:"Odisha"},
-  {id: "mudumalai", name:"Mudumalai", lat:11.5716, lng:76.5260, state:"Tamil Nadu"},
-  {id: "nagarhole", name:"Nagarhole", lat:12.0488, lng:76.1318, state:"Karnataka"},
-  {id: "jim-corbett", name:"Jim Corbett", lat:29.5300, lng:78.7747, state:"Uttarakhand"},
-  {id: "melghat", name:"Melghat", lat:21.4533, lng:77.1547, state:"Maharashtra"}
+  {id: "ut-forest", name:"Uttarakhand Forest", lat:30.0668, lng:79.0193, state:"Uttarakhand", type: "National Park"},
+  {id: "ban-reserve", name:"Bandipur Tiger Reserve", lat:11.6727, lng:76.6343, state:"Karnataka", type: "Tiger Reserve"},
+  {id: "kaziranga", name:"Kaziranga", lat:26.5775, lng:93.1711, state:"Assam", type: "National Park"},
+  {id: "west-ghats", name:"Western Ghats", lat:10.3528, lng:76.5120, state:"Kerala", type: "Biodiversity Hotspot"},
+  {id: "sundarbans", name:"Sundarbans", lat:21.9497, lng:88.9088, state:"West Bengal", type: "Mangrove Forest"},
+  {id: "simlipal", name:"Simlipal", lat:21.8437, lng:86.4543, state:"Odisha", type: "Biosphere Reserve"},
+  {id: "mudumalai", name:"Mudumalai", lat:11.5716, lng:76.5260, state:"Tamil Nadu", type: "Tiger Reserve"},
+  {id: "nagarhole", name:"Nagarhole", lat:12.0488, lng:76.1318, state:"Karnataka", type: "National Park"},
+  {id: "jim-corbett", name:"Jim Corbett", lat:29.5300, lng:78.7747, state:"Uttarakhand", type: "Tiger Reserve"},
+  {id: "melghat", name:"Melghat", lat:21.4533, lng:77.1547, state:"Maharashtra", type: "Tiger Reserve"}
 ];
 
 const HELP_CENTRES = [
@@ -30,17 +30,22 @@ const HELP_CENTRES = [
 
 export async function seedDatabase() {
   const { firestore: db } = initializeFirebase();
-  const zonesSnap = await getDocs(query(collection(db, 'zones'), limit(1)));
-  if (zonesSnap.empty) {
-    for (const zone of ZONES) {
-      setDoc(doc(db, 'zones', zone.id), zone);
+  
+  try {
+    const zonesSnap = await getDocs(query(collection(db, 'zones'), limit(1)));
+    if (zonesSnap.empty) {
+      for (const zone of ZONES) {
+        await setDoc(doc(db, 'zones', zone.id), zone);
+      }
     }
-  }
 
-  const helpSnap = await getDocs(query(collection(db, 'help_centres'), limit(1)));
-  if (helpSnap.empty) {
-    for (const hc of HELP_CENTRES) {
-      setDoc(doc(collection(db, 'help_centres')), hc);
+    const helpSnap = await getDocs(query(collection(db, 'help_centres'), limit(1)));
+    if (helpSnap.empty) {
+      for (const hc of HELP_CENTRES) {
+        await setDoc(doc(collection(db, 'help_centres')), hc);
+      }
     }
+  } catch (e) {
+    console.error("Seeding Error:", e);
   }
 }

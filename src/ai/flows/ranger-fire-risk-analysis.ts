@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A forest fire risk analysis AI agent for rangers.
@@ -44,12 +45,20 @@ const rangerFireRiskAnalysisPrompt = ai.definePrompt({
   name: 'rangerFireRiskAnalysisPrompt',
   input: { schema: RangerFireRiskAnalysisInputSchema },
   output: { schema: RangerFireRiskAnalysisOutputSchema },
-  model: 'googleai/gemini-1.5-flash',
-  config: {
-    temperature: 0.3,
-  },
-  system: `You are AGNI-DRISHTI, AI forest fire risk analyst for Indian forests. Respond ONLY with valid JSON matching the output schema.`,
-  prompt: `Zone: {{{name}}}, {{{state}}}. Temp {{{temp}}}°C, Humidity {{{humidity}}}%, Wind {{{wind}}} km/h from {{{direction}}}. Hotspots within 50km: {{{hotspots}}}. Month: {{{month}}}. Indian fire season Feb-June. Extreme thresholds: temp>35, humidity<20, wind>40, hotspots>3. Analyze.`,
+  system: `You are AGNI-DRISHTI, the high-intelligence AI forest fire risk analyst for Indian forests. 
+  Analyze meteorological and thermal anomaly data. 
+  Provide risk assessment, spread predictions, and an action plan.
+  Your tone is professional and urgent.
+  Alerts must be in English, Hindi, and Kannada script.`,
+  prompt: `Zone: {{{name}}}, {{{state}}}. 
+  Current Data: 
+  Temp: {{{temp}}}°C
+  Humidity: {{{humidity}}}%
+  Wind: {{{wind}}} km/h from {{{direction}}}
+  Nearby Hotspots (FIRMS): {{{hotspots}}}
+  Month: {{{month}}} (Indian peak fire season: Feb-June).
+  
+  Predict fire behavior based on this data. Extreme risk thresholds: temp>35, humidity<20, wind>40, hotspots>3.`,
 });
 
 const rangerFireRiskAnalysisFlow = ai.defineFlow(
