@@ -60,7 +60,7 @@ export default function Dashboard() {
   const fuse = useMemo(() => {
     return new Fuse(zones, {
       keys: ['name', 'state', 'type'],
-      threshold: 0.4,
+      threshold: 0.35,
     });
   }, [zones]);
 
@@ -134,8 +134,9 @@ export default function Dashboard() {
           />
         </div>
 
+        {/* Floating Top HUD */}
         <div className="absolute top-6 left-6 right-6 z-40">
-          <div className="liquid-glass border-white/10 h-16 rounded-full px-8 flex items-center justify-between shadow-2xl backdrop-blur-2xl">
+          <div className="liquid-glass border-white/10 h-16 rounded-full px-8 flex items-center justify-between shadow-2xl backdrop-blur-3xl">
             <div className="flex items-center gap-6">
               <span className="flex items-center gap-2 text-primary font-bold text-[10px] uppercase tracking-[0.3em]">
                 <span className="w-2 h-2 rounded-full bg-primary animate-pulse" /> Live Tactical Feed
@@ -183,8 +184,9 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Left Sidebar HUD */}
         <aside className="absolute top-28 left-6 bottom-6 w-80 z-40 flex flex-col pointer-events-none">
-          <div className="flex-1 liquid-glass border-white/10 rounded-[3rem] p-6 backdrop-blur-xl pointer-events-auto flex flex-col shadow-2xl overflow-hidden">
+          <div className="flex-1 liquid-glass border-white/10 rounded-[3rem] p-6 backdrop-blur-2xl pointer-events-auto flex flex-col shadow-2xl overflow-hidden">
             <Tabs defaultValue="alerts" className="w-full flex-1 flex flex-col">
               <TabsList className="w-full grid grid-cols-2 bg-white/5 p-1.5 rounded-2xl mb-6 border border-white/5">
                 <TabsTrigger value="alerts" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white text-[10px] uppercase font-bold tracking-widest transition-all">Alerts</TabsTrigger>
@@ -236,9 +238,10 @@ export default function Dashboard() {
           </div>
         </aside>
 
+        {/* Right Sidebar / Offline HUD */}
         <aside className={cn(
-          "absolute top-28 right-6 z-40 flex flex-col pointer-events-none transition-all duration-700 ease-in-out",
-          selectedZone ? "bottom-6 w-[450px]" : "w-72 h-32"
+          "absolute z-40 flex flex-col pointer-events-none transition-all duration-700 ease-in-out",
+          selectedZone ? "top-28 right-6 bottom-6 w-[450px]" : "bottom-6 right-6 w-72 h-32"
         )}>
           <div className="flex-1 liquid-glass border-white/10 rounded-[3rem] backdrop-blur-2xl pointer-events-auto flex flex-col shadow-[0_0_100px_rgba(0,0,0,0.5)] overflow-hidden">
             {selectedZone ? (
@@ -384,7 +387,7 @@ export default function Dashboard() {
                 </div>
                 <div className="flex flex-col justify-center">
                   <h3 className="text-xs font-bold text-white uppercase tracking-widest mb-1">Grid Standby</h3>
-                  <p className="text-[10px] text-white/40 leading-tight font-medium uppercase tracking-tight">Select a forest zone on the battle-map for AI analysis</p>
+                  <p className="text-[10px] text-white/40 leading-tight font-medium uppercase tracking-tight">Select a zone on the map for AI analysis</p>
                 </div>
               </div>
             )}

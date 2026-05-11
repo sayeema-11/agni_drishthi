@@ -114,10 +114,10 @@ const voiceAssistantFlow = ai.defineFlow(
         audio: 'data:audio/wav;base64,' + wavBase64,
       };
     } catch (error: any) {
-      console.error("Flow execution error:", error);
+      console.error("Voice Flow Error:", error);
       return {
-        text: "I'm having trouble connecting to the intelligence grid right now. Please try again in a moment.",
-        audio: "" // UI will handle empty audio
+        text: "I'm having trouble connecting to the intelligence grid right now. Please check your signal and try again.",
+        audio: "" 
       };
     }
   }

@@ -54,8 +54,10 @@
 }
 
 .liquid-glass {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 100%);
+  background: rgba(10, 15, 10, 0.3);
+  backdrop-filter: blur(32px) saturate(200%);
   border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
 }
 
 .scan-line {
@@ -116,14 +118,16 @@
 }
 
 .custom-popup .leaflet-popup-content-wrapper {
-  background: rgba(10, 15, 10, 0.95) !important;
+  background: rgba(10, 15, 10, 0.9) !important;
   color: white !important;
-  border-radius: 12px !important;
+  border-radius: 20px !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  backdrop-filter: blur(10px) !important;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5) !important;
 }
 
 .custom-popup .leaflet-popup-tip {
-  background: rgba(10, 15, 10, 0.95) !important;
+  background: rgba(10, 15, 10, 0.9) !important;
 }
 
 .india-silhouette {
