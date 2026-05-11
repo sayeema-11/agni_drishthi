@@ -1,9 +1,8 @@
-
 'use server';
 /**
- * @fileOverview A voice assistant flow for Agni-Drishti.
+ * @fileOverview A tactical chat and voice assistant flow for Agni-Drishti.
  *
- * - voiceAssistant - Handles voice queries, returns text and audio.
+ * - voiceAssistant - Handles voice/text queries, returns text, audio, and navigation instructions.
  */
 
 import { ai } from '@/ai/genkit';
@@ -11,13 +10,14 @@ import { z } from 'genkit';
 import wav from 'wav';
 
 const VoiceAssistantInputSchema = z.object({
-  query: z.string().describe('The user transcription to respond to.'),
+  query: z.string().describe('The user transcription or text query to respond to.'),
 });
 export type VoiceAssistantInput = z.infer<typeof VoiceAssistantInputSchema>;
 
 const VoiceAssistantOutputSchema = z.object({
   text: z.string().describe('The text response to the user.'),
   audio: z.string().describe('Data URI of the audio response in WAV format.'),
+  redirectTo: z.string().optional().describe('An optional URL path to redirect the user to if they express specific intent (e.g., "/report", "/dashboard", "/alerts").'),
 });
 export type VoiceAssistantOutput = z.infer<typeof VoiceAssistantOutputSchema>;
 
@@ -39,10 +39,9 @@ async function toWav(
       console.error('WAV Writer Error:', err);
       reject(err);
     });
-    writer.on('data', function (d) {
-      bufs.push(d);
-    });
-    writer.on('end', function () {
+    writer.push = (d: any) => bufs.push(d); // Mock for basic usage if needed, but standard 'data' event is preferred
+    writer.on('data', (d) => bufs.push(d));
+    writer.on('end', () => {
       resolve(Buffer.concat(bufs).toString('base64'));
     });
 
@@ -54,17 +53,25 @@ async function toWav(
 const brainPrompt = ai.definePrompt({
   name: 'voiceAssistantBrain',
   input: { schema: VoiceAssistantInputSchema },
-  output: { schema: z.string() },
-  system: `You are the Agni-Drishti Voice Assistant, a high-intelligence forest fire early warning agent for India. 
-  Your goal is to provide concise, accurate, and professional information.
-  DO NOT HALLUCINATE. Only talk about:
-  - Forest fire risks and weather impacts in India.
-  - Agni-Drishti system features (Satellites MODIS/VIIRS, Citizen reporting).
-  - Safety advice for residents near forest fires.
-  - Contacting Range Officers.
+  output: { 
+    schema: z.object({
+      text: z.string(),
+      redirectTo: z.string().optional()
+    })
+  },
+  system: `You are the Agni-Drishti Tactical Assistant, a high-intelligence forest fire early warning agent for India. 
+  Your goal is to be concise, professional, and helpful. 
   
-  If the user asks about something unrelated, politely steer them back to forest fire safety. 
-  Keep responses under 3 sentences for better voice playback.`,
+  NAVIGATION RULES:
+  - If the user wants to REPORT a fire, smoke, or incident: set redirectTo to "/report".
+  - If the user wants to see the MAP, tactical grid, or current location: set redirectTo to "/dashboard".
+  - If the user wants to see LIVE ALERTS or the intelligence feed: set redirectTo to "/alerts".
+  - If the user asks about the MISSION or what we do: set redirectTo to "/about".
+
+  CONTENT RULES:
+  - Only talk about: Forest fire risks in India, Agni-Drishti features (NASA FIRMS, Citizen reporting), and safety protocols.
+  - DO NOT HALLUCINATE. If you don't know, refer them to a Range Officer.
+  - Keep text responses under 3 sentences for better playback.`,
   prompt: `User says: {{{query}}}`,
 });
 
@@ -80,11 +87,12 @@ const voiceAssistantFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      // 1. Generate text response
-      const { output: textResponse } = await brainPrompt(input);
-      const finalContent = textResponse || "I am analyzing the satellite grid. How can I help you with fire safety?";
+      // 1. Generate structured brain response
+      const { output: brainResult } = await brainPrompt(input);
+      const text = brainResult?.text || "I am analyzing the satellite grid. How can I assist you with fire safety?";
+      const redirectTo = brainResult?.redirectTo;
 
-      // 2. Generate audio response
+      // 2. Generate audio response for the text
       const { media } = await ai.generate({
         model: 'googleai/gemini-2.5-flash-preview-tts',
         config: {
@@ -95,28 +103,28 @@ const voiceAssistantFlow = ai.defineFlow(
             },
           },
         },
-        prompt: finalContent,
+        prompt: text,
       });
 
-      if (!media || !media.url) {
-        throw new Error('No audio media returned from TTS engine.');
+      let audioDataUri = "";
+      if (media && media.url) {
+        const audioBuffer = Buffer.from(
+          media.url.substring(media.url.indexOf(',') + 1),
+          'base64'
+        );
+        const wavBase64 = await toWav(audioBuffer);
+        audioDataUri = 'data:audio/wav;base64,' + wavBase64;
       }
 
-      const audioBuffer = Buffer.from(
-        media.url.substring(media.url.indexOf(',') + 1),
-        'base64'
-      );
-
-      const wavBase64 = await toWav(audioBuffer);
-
       return {
-        text: finalContent,
-        audio: 'data:audio/wav;base64,' + wavBase64,
+        text,
+        audio: audioDataUri,
+        redirectTo
       };
     } catch (error: any) {
       console.error("Voice Flow Error:", error);
       return {
-        text: "I'm having trouble connecting to the intelligence grid right now. Please check your signal and try again.",
+        text: "I'm having trouble connecting to the intelligence grid right now. Please check your signal.",
         audio: "" 
       };
     }
