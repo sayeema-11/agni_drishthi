@@ -19,7 +19,7 @@ const icon = L.icon({
 // Custom user location icon
 const userIcon = L.divIcon({
   html: '<div class="w-4 h-4 bg-blue-500 rounded-full border-2 border-white shadow-lg animate-pulse ring-4 ring-blue-500/30"></div>',
-  className: 'custom-div-icon',
+  className: '',
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 });
@@ -49,8 +49,8 @@ function LocationMarker() {
 
   return position === null ? null : (
     <Marker position={position} icon={userIcon}>
-      <Popup>
-        <div className="p-1 font-bold text-blue-600">Your Current Location</div>
+      <Popup className="custom-popup">
+        <div className="p-1 font-bold text-blue-400">Your Current Location</div>
       </Popup>
     </Marker>
   );
@@ -66,7 +66,7 @@ function LocateControl() {
   const handleLocate = () => {
     setIsLocating(true);
     map.locate();
-    // Reset pulse after a short delay
+    // Reset state after a short delay
     setTimeout(() => setIsLocating(false), 2000);
   };
 
@@ -148,8 +148,8 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
         >
           <Popup className="custom-popup">
             <div className="p-2">
-              <h3 className="font-bold">{zone.name}</h3>
-              <p className="text-xs">{zone.state}</p>
+              <h3 className="font-bold text-white">{zone.name}</h3>
+              <p className="text-xs text-white/60">{zone.state}</p>
             </div>
           </Popup>
         </CircleMarker>
@@ -177,11 +177,11 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
           position={[c.lat, c.lng]} 
           icon={icon}
         >
-          <Popup>
-            <div className="p-2">
+          <Popup className="custom-popup">
+            <div className="p-2 min-w-[150px]">
               <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold">CITIZEN REPORT</span>
-              <h3 className="font-bold mt-1">{c.description}</h3>
-              <p className="text-xs text-gray-500">Urgency: {c.urgency}</p>
+              <h3 className="font-bold mt-1 text-white">{c.description}</h3>
+              <p className="text-xs text-white/60 mt-1">Urgency: <span className="text-primary">{c.urgency}</span></p>
             </div>
           </Popup>
         </Marker>
