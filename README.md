@@ -3,6 +3,9 @@
 
 AI-powered forest fire early warning system for India. This project integrates real-time NASA FIRMS satellite telemetry with trilingual AI-powered citizen reporting and a tactical agentic chat assistant.
 
+## Final Preview Polish
+This build features the **Full Liquid Glass Ghost HUD**, designed for maximum unobstructed visibility of the tactical satellite grid.
+
 ## Quick Start (After Downloading ZIP)
 
 1. **Unzip** the archive to your local machine.
