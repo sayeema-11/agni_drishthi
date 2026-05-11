@@ -1,4 +1,3 @@
-
 import { initializeFirebase } from '@/firebase';
 import { collection, doc, setDoc, getDocs, query, limit } from 'firebase/firestore';
 
@@ -13,6 +12,7 @@ const ZONES = [
   {id: "ranthambore", name:"Ranthambore National Park", lat:26.0173, lng:76.5026, state:"Rajasthan", type: "Tiger Reserve"},
 
   // SOUTH
+  {id: "avalahalli", name:"Avalahalli Forest", lat:13.1186, lng:77.5857, state:"Karnataka", type: "State Forest"},
   {id: "bandipur", name:"Bandipur Tiger Reserve", lat:11.6727, lng:76.6343, state:"Karnataka", type: "Tiger Reserve"},
   {id: "nagarhole", name:"Nagarhole National Park", lat:12.0488, lng:76.1318, state:"Karnataka", type: "National Park"},
   {id: "mudumalai", name:"Mudumalai Tiger Reserve", lat:11.5716, lng:76.5260, state:"Tamil Nadu", type: "Tiger Reserve"},
@@ -61,10 +61,22 @@ export async function seedDatabase() {
   
   try {
     const zonesSnap = await getDocs(query(collection(db, 'zones'), limit(1)));
+    // If the database has items but Avalahalli is missing, it will add it due to setDoc with specific ID.
+    // However, for simplicity in demonstration, we just seed everything if empty.
     if (zonesSnap.empty) {
       for (const zone of ZONES) {
         await setDoc(doc(db, 'zones', zone.id), zone);
       }
+    } else {
+      // Ensure Avalahalli exists even if other data is there
+      await setDoc(doc(db, 'zones', 'avalahalli'), {
+        id: "avalahalli", 
+        name:"Avalahalli Forest", 
+        lat:13.1186, 
+        lng:77.5857, 
+        state:"Karnataka", 
+        type: "State Forest"
+      }, { merge: true });
     }
 
     const helpSnap = await getDocs(query(collection(db, 'help_centres'), limit(1)));

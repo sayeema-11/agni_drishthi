@@ -63,13 +63,9 @@ export function ChatAssistant() {
   const executeReportAction = async (description: string) => {
     setIsExecuting(true);
     try {
-      // 1. Get Location
       const location = await fetchCurrentLocation();
-      
-      // 2. AI Classification for Metadata
       const aiMeta = await classifyCitizenReport({ description });
       
-      // 3. Submit to Firestore
       const reportData = {
         description,
         urgency: 'medium',
@@ -136,10 +132,15 @@ export function ChatAssistant() {
         audioRef.current.play().catch(err => console.warn("Audio playback blocked", err));
       }
 
-      // Handle Redirect Intent
+      // Handle Redirect Intent with potential location query
       if (result.redirectTo) {
+        let finalPath = result.redirectTo;
+        if (result.locateZone && result.redirectTo === '/dashboard') {
+          finalPath = `${result.redirectTo}?search=${encodeURIComponent(result.locateZone)}`;
+        }
+        
         setTimeout(() => {
-          router.push(result.redirectTo!);
+          router.push(finalPath);
         }, 1500);
       }
 
@@ -200,7 +201,7 @@ export function ChatAssistant() {
                 <div className="text-center py-16 space-y-3 opacity-20">
                   <Bot className="w-10 h-10 mx-auto text-primary" />
                   <p className="text-[8px] font-bold uppercase tracking-[0.2em] max-w-[180px] mx-auto leading-relaxed">
-                    Command established. Try: "Report a smoke for me."
+                    Command established. Try: "Locate Avalahalli forest."
                   </p>
                 </div>
               )}
@@ -226,7 +227,7 @@ export function ChatAssistant() {
 
                     {msg.redirectTo && (
                       <div className="mt-2 p-1.5 bg-white/5 rounded-lg border border-white/10 flex items-center justify-between">
-                        <span className="text-[8px] font-bold text-primary uppercase">Redirecting...</span>
+                        <span className="text-[8px] font-bold text-primary uppercase">Guiding to Map...</span>
                         <ArrowRight className="w-2.5 h-2.5 text-primary animate-pulse" />
                       </div>
                     )}

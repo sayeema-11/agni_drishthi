@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -10,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from '@/components/ui/input';
+import { useSearchParams } from 'next/navigation';
 import { 
   Wind, Droplets, Thermometer, AlertTriangle, 
   Loader2, Map as MapIcon, Shield, 
@@ -29,6 +29,7 @@ const MapClient = dynamic(() => import('@/components/dashboard/map-client'), {
 export default function Dashboard() {
   const { toast } = useToast();
   const firestore = useFirestore();
+  const searchParams = useSearchParams();
   
   const zonesQuery = useMemoFirebase(() => collection(firestore, 'zones'), [firestore]);
   const { data: zones } = useCollection(zonesQuery);
@@ -83,6 +84,17 @@ export default function Dashboard() {
       console.error(e);
     }
   };
+
+  // Agentic Navigation: Handle search query param from AI Assistant
+  useEffect(() => {
+    const q = searchParams.get('search');
+    if (q && zones.length > 0) {
+      const results = fuse.search(q);
+      if (results.length > 0) {
+        handleZoneSelect(results[0].item);
+      }
+    }
+  }, [searchParams, zones, fuse]);
 
   const generateAIAlert = async () => {
     if (!zoneData) return;

@@ -20,6 +20,7 @@ const VoiceAssistantOutputSchema = z.object({
   redirectTo: z.string().optional().describe('An optional URL path to redirect the user to if they express specific intent.'),
   intent: z.enum(['NONE', 'NAVIGATE', 'SUBMIT_REPORT']).optional().describe('The specific action intent detected.'),
   reportDescription: z.string().optional().describe('The description to use for a report if intent is SUBMIT_REPORT.'),
+  locateZone: z.string().optional().describe('The name of a specific forest or zone the user wants to locate on the map.'),
 });
 export type VoiceAssistantOutput = z.infer<typeof VoiceAssistantOutputSchema>;
 
@@ -59,7 +60,8 @@ const brainPrompt = ai.definePrompt({
       text: z.string(),
       redirectTo: z.string().optional(),
       intent: z.enum(['NONE', 'NAVIGATE', 'SUBMIT_REPORT']).optional(),
-      reportDescription: z.string().optional()
+      reportDescription: z.string().optional(),
+      locateZone: z.string().optional()
     })
   },
   system: `You are the Agni-Drishti Tactical Assistant, a high-intelligence forest fire early warning agent for India. 
@@ -67,7 +69,8 @@ const brainPrompt = ai.definePrompt({
   
   INTENT RULES:
   - If the user asks you to "report a smoke", "submit a fire report", or "report for me": set intent to "SUBMIT_REPORT" and extract the fire description into "reportDescription". 
-  - If the user wants to see the MAP or DASHBOARD: set intent to "NAVIGATE" and set redirectTo to "/dashboard".
+  - If the user wants to see a specific forest, park, or reserve (e.g., "locate Avalahalli", "show me Jim Corbett"): set intent to "NAVIGATE", set redirectTo to "/dashboard", and extract the name into "locateZone".
+  - If the user wants to see the MAP or DASHBOARD generally: set intent to "NAVIGATE" and set redirectTo to "/dashboard".
   - If the user wants to see LIVE ALERTS: set intent to "NAVIGATE" and set redirectTo to "/alerts".
   - If the user asks about MISSION or ABOUT: set intent to "NAVIGATE" and set redirectTo to "/about".
 
@@ -90,14 +93,13 @@ const voiceAssistantFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      // 1. Generate structured brain response (Crucial Logic)
       const { output: brainResult } = await brainPrompt(input);
       const text = brainResult?.text || "I am analyzing the satellite grid. How can I assist you with fire safety?";
       const redirectTo = brainResult?.redirectTo;
       const intent = brainResult?.intent || 'NONE';
       const reportDescription = brainResult?.reportDescription;
+      const locateZone = brainResult?.locateZone;
 
-      // 2. Generate audio response for the text
       let audioDataUri = "";
       try {
         const { media } = await ai.generate({
@@ -130,7 +132,8 @@ const voiceAssistantFlow = ai.defineFlow(
         audio: audioDataUri,
         redirectTo,
         intent,
-        reportDescription
+        reportDescription,
+        locateZone
       };
     } catch (error: any) {
       console.error("Voice Assistant Flow Critical Error:", error);
