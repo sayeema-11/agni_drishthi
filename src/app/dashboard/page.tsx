@@ -1,41 +1,43 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { db } from '@/lib/firebase';
-import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { Navbar } from '@/components/navbar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Flame, Wind, Droplets, Thermometer, Clock, AlertTriangle, ChevronRight, Share2 } from 'lucide-react';
+import { Flame, Wind, Droplets, Thermometer, Radio, AlertTriangle, ChevronRight, Share2 } from 'lucide-react';
 import { rangerFireRiskAnalysis } from '@/ai/flows/ranger-fire-risk-analysis';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { seedDatabase } from '@/lib/db-seed';
 
 const MapClient = dynamic(() => import('@/components/dashboard/map-client'), { ssr: false });
 
 export default function Dashboard() {
-  const [zones, setZones] = useState<any[]>([]);
+  const firestore = useFirestore();
+  
+  const zonesQuery = useMemoFirebase(() => collection(firestore, 'zones'), [firestore]);
+  const { data: zones } = useCollection(zonesQuery);
+
+  const complaintsQuery = useMemoFirebase(() => 
+    query(collection(firestore, 'complaints'), orderBy('created_at', 'desc')), 
+  [firestore]);
+  const { data: complaints } = useCollection(complaintsQuery);
+
   const [hotspots, setHotspots] = useState<any[]>([]);
-  const [complaints, setComplaints] = useState<any[]>([]);
   const [selectedZone, setSelectedZone] = useState<any>(null);
   const [zoneData, setZoneData] = useState<any>(null);
   const [analysis, setAnalysis] = useState<any>(null);
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
 
   useEffect(() => {
-    // 1. Fetch Zones
-    fetch('/api/zones').then(res => res.json()).then(setZones);
+    // 1. Seed Database if empty (on the client check)
+    seedDatabase();
     
-    // 2. Fetch Hotspots
+    // 2. Fetch NASA Hotspots (External API Proxy)
     fetch('/api/firms-hotspots').then(res => res.json()).then(setHotspots);
-
-    // 3. Listen to Complaints
-    const q = query(collection(db, 'complaints'), orderBy('created_at', 'desc'));
-    const unsubscribe = onSnapshot(q, (snap) => {
-      setComplaints(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    });
-
-    return () => unsubscribe();
   }, []);
 
   const handleZoneSelect = async (zone: any) => {
@@ -56,7 +58,7 @@ export default function Dashboard() {
         temp: zoneData.weather.temp,
         humidity: zoneData.weather.humidity,
         wind: zoneData.weather.wind,
-        direction: "North-West", // placeholder for now
+        direction: "North-West", 
         hotspots: zoneData.nearby_hotspots,
         month: zoneData.current_month
       });
@@ -86,26 +88,23 @@ export default function Dashboard() {
                 <div key={c.id} className="glass-panel p-4 border-l-4 border-l-destructive cursor-pointer hover:bg-white/5 transition-colors">
                   <div className="flex justify-between items-start mb-2">
                     <span className="text-[10px] font-bold text-primary uppercase">{c.status}</span>
-                    <span className="text-[10px] text-white/40">2m ago</span>
+                    <span className="text-[10px] text-white/40">Live</span>
                   </div>
                   <h3 className="text-sm font-bold text-white mb-1 line-clamp-2">{c.description}</h3>
                   <div className="flex items-center gap-2">
                     <Badge className="bg-destructive/20 text-destructive text-[9px] border-none">CRITICAL</Badge>
-                    <span className="text-[9px] text-white/40">Confidence: 94%</span>
+                    <span className="text-[9px] text-white/40">Confidence: {c.ai_classification?.confidence || 0}%</span>
                   </div>
                 </div>
               ))}
-              {zones.filter(z => (z.id.length % 3 === 0)).map((z: any) => (
+              {zones.filter((_, i) => i % 3 === 0).map((z: any) => (
                 <div key={z.id} className="glass-panel p-4 border-l-4 border-l-accent cursor-pointer hover:bg-white/5 transition-colors" onClick={() => handleZoneSelect(z)}>
                   <div className="flex justify-between items-start mb-2">
                     <span className="text-[10px] font-bold text-accent uppercase">High Risk</span>
-                    <span className="text-[10px] text-white/40">Live</span>
+                    <span className="text-[10px] text-white/40">Satellite</span>
                   </div>
                   <h3 className="text-sm font-bold text-white mb-1">{z.name}</h3>
                   <p className="text-[10px] text-white/40 mb-2">{z.state}</p>
-                  <div className="flex items-center gap-2">
-                    <Badge className="bg-accent/20 text-accent text-[9px] border-none">SATELLITE</Badge>
-                  </div>
                 </div>
               ))}
             </div>
@@ -116,7 +115,7 @@ export default function Dashboard() {
         <main className="flex-1 relative">
           <div className="absolute top-4 left-4 z-10 flex gap-2">
             <div className="glass-panel px-4 py-2 rounded-full flex items-center gap-4 text-xs font-bold">
-              <span className="flex items-center gap-1 text-primary"><Flame className="w-3 h-3" /> 24 Active</span>
+              <span className="flex items-center gap-1 text-primary"><Flame className="w-3 h-3" /> {hotspots.length} Active</span>
               <span className="flex items-center gap-1 text-white/60"><Thermometer className="w-3 h-3" /> 34°C Avg</span>
             </div>
             <div className="glass-panel px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 text-destructive animate-pulse">
@@ -212,17 +211,5 @@ function MetricCard({ icon, label, value }: { icon: React.ReactNode, label: stri
       </div>
       <span className="text-xl font-bold text-white">{value}</span>
     </div>
-  );
-}
-
-function Radio({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
-      <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
-      <circle cx="12" cy="12" r="2" />
-      <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
-      <path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1" />
-    </svg>
   );
 }

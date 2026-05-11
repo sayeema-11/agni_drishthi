@@ -1,40 +1,40 @@
+
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Mic, Camera, MapPin, Send, CheckCircle2, Loader2 } from 'lucide-react';
-import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp, onSnapshot, query, orderBy, limit } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
 import { classifyCitizenReport } from '@/ai/flows/citizen-report-classification-flow';
 import { useToast } from '@/hooks/use-toast';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function ReportPage() {
   const { toast } = useToast();
+  const firestore = useFirestore();
+  
   const [description, setDescription] = useState("");
   const [urgency, setUrgency] = useState("medium");
   const [location, setLocation] = useState<any>(null);
   const [isListening, setIsListening] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [recentReports, setRecentReports] = useState<any[]>([]);
   const [submitted, setSubmitted] = useState(false);
 
+  const recentReportsQuery = useMemoFirebase(() => 
+    query(collection(firestore, 'complaints'), orderBy('created_at', 'desc'), limit(5)),
+  [firestore]);
+  const { data: recentReports } = useCollection(recentReportsQuery);
+
   useEffect(() => {
-    // Get Location
     navigator.geolocation.getCurrentPosition((pos) => {
       setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
     });
-
-    // Listen to Recent Reports
-    const q = query(collection(db, 'complaints'), orderBy('created_at', 'desc'), limit(5));
-    const unsub = onSnapshot(q, (snap) => {
-      setRecentReports(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    });
-
-    return () => unsub();
   }, []);
 
   const toggleVoice = () => {
@@ -42,12 +42,10 @@ export default function ReportPage() {
       alert("Voice recognition not supported");
       return;
     }
-
     if (isListening) {
       setIsListening(false);
       return;
     }
-
     const recognition = new (window as any).webkitSpeechRecognition();
     recognition.continuous = false;
     recognition.lang = 'en-IN';
@@ -66,11 +64,9 @@ export default function ReportPage() {
 
     setIsSubmitting(true);
     try {
-      // 1. AI Classification
       const aiResult = await classifyCitizenReport({ description });
 
-      // 2. Store in Firestore
-      await addDoc(collection(db, 'complaints'), {
+      const reportData = {
         description,
         urgency,
         lat: location.lat,
@@ -79,7 +75,17 @@ export default function ReportPage() {
         source: 'citizen',
         ai_classification: aiResult,
         created_at: serverTimestamp()
-      });
+      };
+
+      addDoc(collection(firestore, 'complaints'), reportData)
+        .catch(async (serverError) => {
+          const permissionError = new FirestorePermissionError({
+            path: 'complaints',
+            operation: 'create',
+            requestResourceData: reportData,
+          });
+          errorEmitter.emit('permission-error', permissionError);
+        });
 
       setSubmitted(true);
       toast({ title: "Report Sent", description: "Forest department has been alerted." });
@@ -117,7 +123,6 @@ export default function ReportPage() {
       <Navbar />
       
       <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-12">
-        {/* FORM SIDE */}
         <section className="space-y-8">
           <div className="space-y-2">
             <h1 className="text-5xl font-headline font-bold text-primary">Report Smoke or Fire</h1>
@@ -125,7 +130,6 @@ export default function ReportPage() {
           </div>
 
           <div className="glass-panel p-10 rounded-3xl border-white/5 space-y-10">
-            {/* Voice Input */}
             <div className="flex flex-col items-center gap-6">
               <button 
                 onClick={toggleVoice}
@@ -137,11 +141,6 @@ export default function ReportPage() {
                 {isListening ? "🔴 Listening..." : "Click to Speak"}
               </span>
               <p className="text-white/40 text-[10px] font-bold uppercase">Supported: EN | HI | KN | TA | TE</p>
-            </div>
-
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-white/10" /></div>
-              <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-2 text-white/30 font-bold">OR USE FORM</span></div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -189,12 +188,10 @@ export default function ReportPage() {
           </div>
         </section>
 
-        {/* FEED SIDE */}
         <section className="space-y-8">
           <div className="space-y-2">
             <h2 className="text-3xl font-headline font-bold text-white">What Happens Next</h2>
           </div>
-
           <div className="space-y-4">
             <StepCard num="1" title="Report received & GPS tagged" desc="Information is instantly transmitted to our secure cloud." />
             <StepCard num="2" title="Groq AI classifies smoke type" desc="AI validates report urgency using Llama 3.1 analysis." />

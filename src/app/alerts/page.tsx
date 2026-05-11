@@ -1,34 +1,32 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/navbar';
-import { db } from '@/lib/firebase';
-import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
-import { Flame, MapPin, Radio, Shield, TrendingUp } from 'lucide-react';
+import { MapPin, Radio, Shield, TrendingUp, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 
 export default function AlertsPage() {
-  const [alerts, setAlerts] = useState<any[]>([]);
+  const firestore = useFirestore();
   const [hotspots, setHotspots] = useState<any[]>([]);
 
-  useEffect(() => {
-    // 1. Citizen Alerts
-    const q = query(collection(db, 'complaints'), orderBy('created_at', 'desc'));
-    const unsub = onSnapshot(q, (snap) => {
-      setAlerts(snap.docs.map(doc => ({ id: doc.id, ...doc.data(), type: 'CITIZEN' })));
-    });
+  const complaintsQuery = useMemoFirebase(() => 
+    query(collection(firestore, 'complaints'), orderBy('created_at', 'desc')),
+  [firestore]);
+  const { data: complaints } = useCollection(complaintsQuery);
 
-    // 2. Satellite Alerts
+  useEffect(() => {
     fetch('/api/firms-hotspots')
       .then(res => res.json())
       .then(data => setHotspots(data.slice(0, 10).map((h: any) => ({ ...h, type: 'SATELLITE' }))));
-
-    return () => unsub();
   }, []);
 
-  const combinedAlerts = [...alerts, ...hotspots].sort((a, b) => b.lat - a.lat);
+  const citizenAlerts = complaints.map(doc => ({ ...doc, type: 'CITIZEN' }));
+  const combinedAlerts = [...citizenAlerts, ...hotspots].sort((a, b) => (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0));
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-6">
@@ -93,9 +91,9 @@ function AlertCard({ alert }: { alert: any }) {
               {isSatellite ? <Radio className="w-3 h-3 mr-1" /> : <Shield className="w-3 h-3 mr-1" />}
               {alert.type}
             </Badge>
-            <span className="text-xs text-white/40 font-bold uppercase tracking-widest">{alert.id || 'SUOMI-NPP-VIIRS'}</span>
+            <span className="text-xs text-white/40 font-bold uppercase tracking-widest">{alert.id || 'LIVE-STREAM'}</span>
           </div>
-          <span className="text-xs text-white/40 font-bold flex items-center gap-2"><Clock className="w-3 h-3" /> Just now</span>
+          <span className="text-xs text-white/40 font-bold flex items-center gap-2"><Clock className="w-3 h-3" /> Live</span>
         </div>
 
         <div>
@@ -110,10 +108,6 @@ function AlertCard({ alert }: { alert: any }) {
       </div>
 
       <div className="w-full md:w-48 space-y-3">
-        <div className="h-24 bg-gradient-to-br from-primary/10 to-destructive/20 rounded-2xl border border-white/5 relative overflow-hidden flex items-center justify-center">
-          <Flame className="text-primary w-12 h-12 opacity-50" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#0a0f0a_100%)]" />
-        </div>
         <Button variant="outline" className="w-full glass-panel border-white/10 text-white font-bold h-12 rounded-xl" asChild>
           <Link href="/dashboard">View on Map</Link>
         </Button>

@@ -1,4 +1,5 @@
-import { db } from './firebase';
+
+import { initializeFirebase } from '@/firebase';
 import { collection, doc, setDoc, getDocs, query, limit } from 'firebase/firestore';
 
 const ZONES = [
@@ -28,17 +29,18 @@ const HELP_CENTRES = [
 ];
 
 export async function seedDatabase() {
+  const { firestore: db } = initializeFirebase();
   const zonesSnap = await getDocs(query(collection(db, 'zones'), limit(1)));
   if (zonesSnap.empty) {
     for (const zone of ZONES) {
-      await setDoc(doc(db, 'zones', zone.id), zone);
+      setDoc(doc(db, 'zones', zone.id), zone);
     }
   }
 
   const helpSnap = await getDocs(query(collection(db, 'help_centres'), limit(1)));
   if (helpSnap.empty) {
     for (const hc of HELP_CENTRES) {
-      await setDoc(doc(collection(db, 'help_centres')), hc);
+      setDoc(doc(collection(db, 'help_centres')), hc);
     }
   }
 }
