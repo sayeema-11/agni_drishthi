@@ -1,34 +1,40 @@
 
 # AGNI-DRISHTI ("जंगल की आँख")
 
-AI-powered forest fire early warning system for India. This project integrates real-time NASA FIRMS satellite telemetry with trilingual AI-powered citizen reporting.
+AI-powered forest fire early warning system for India. This project integrates real-time NASA FIRMS satellite telemetry with trilingual AI-powered citizen reporting and a tactical agentic chat assistant.
+
+## Quick Start (After Downloading ZIP)
+
+1. **Unzip** the archive to your local machine.
+2. **Install Dependencies**:
+   ```bash
+   npm install
+   ```
+3. **Environment Setup**: Create a `.env` file in the root directory and add your credentials:
+   ```env
+   NEXT_PUBLIC_FIREBASE_API_KEY=your_key
+   NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
+   GOOGLE_GENAI_API_KEY=your_gemini_api_key
+   ```
+4. **Run Development Server**:
+   ```bash
+   npm run dev
+   ```
+5. Open [http://localhost:9002](http://localhost:9002) in your browser.
+
+## Deployment to Vercel
+
+1. Push this code to a **GitHub** repository.
+2. Connect your repository to **Vercel**.
+3. Add the environment variables mentioned above in the Vercel Dashboard.
+4. Deploy.
 
 ## Tech Stack
 - **Frontend**: Next.js 15 (App Router), TypeScript, Tailwind CSS
-- **Maps**: React-Leaflet 4+
+- **Maps**: React-Leaflet (Custom Liquid Glass HUD)
 - **Database**: Firebase Firestore (Real-time sync)
-- **AI**: Gemini 1.5 via Genkit (Classification & Tactical Assistant)
+- **AI**: Gemini 1.5 via Genkit (Classification & Tactical Agent)
 - **APIs**: NASA FIRMS (Thermal Hotspots), Open-Meteo (Weather)
-
-## Deployment Instructions
-
-### 1. Exporting and GitHub
-- Use the **Export/Download** button in the IDE to get the code as a ZIP.
-- Initialize a local git repo: `git init`
-- Commit your changes: `git add . && git commit -m "feat: initial tactical grid"`
-- Create a repo on GitHub and push: 
-  ```bash
-  git remote add origin <your-github-repo-url>
-  git push -u origin main
-  ```
-
-### 2. Vercel Deployment
-- Import the repository into [Vercel](https://vercel.com).
-- Configure the following **Environment Variables** in the Vercel dashboard:
-  - `NEXT_PUBLIC_FIREBASE_API_KEY`: Found in Firebase Project Settings.
-  - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`: Your Firebase Project ID.
-  - `GOOGLE_GENAI_API_KEY`: Your Google AI Studio (Gemini) API Key.
-- The build command is `npm run build`.
 
 ## Core Features
 - **Tactical Grid**: Real-time dashboard with NASA FIRMS integration.
@@ -36,10 +42,4 @@ AI-powered forest fire early warning system for India. This project integrates r
 - **Ranger Command Portal**: Authorized login for forest officials to manage live SITREPs.
 - **Visual Intelligence**: Gemini-powered smoke classification and risk analysis.
 
-## Development
-To run locally:
-1. `npm install`
-2. Create a `.env` file with your Firebase and Gemini credentials.
-3. `npm run dev`
-
-Built for impact. Scalable. Software-only.
+Built for impact. Software-only. Scalable.
