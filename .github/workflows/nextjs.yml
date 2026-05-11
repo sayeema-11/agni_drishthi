@@ -21,6 +21,7 @@ jobs:
           node-version: "20"
           
       - name: Install dependencies
+        # Using install instead of ci to handle projects without a package-lock.json
         run: npm install
         
       - name: Build with Next.js
