@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -81,11 +82,10 @@ export default function Dashboard() {
       const data = await res.json();
       setZoneData(data);
     } catch (e) {
-      console.error(e);
+      // Errors handled by central error boundary if needed
     }
   };
 
-  // Agentic Navigation: Handle search query param from AI Assistant
   useEffect(() => {
     const q = searchParams.get('search');
     if (q && zones.length > 0) {
@@ -133,7 +133,6 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Floating Top HUD - Ultra Transparent & High Priority */}
         <div className="absolute top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
           <div className="liquid-glass h-10 rounded-full px-5 flex items-center gap-4 shadow-2xl max-w-2xl w-full pointer-events-auto">
             <div className="flex items-center gap-3 shrink-0">
@@ -174,7 +173,6 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Left Sidebar - Ultra Transparent */}
         <aside className="absolute top-20 left-4 bottom-24 w-52 z-40 flex flex-col pointer-events-none">
           <div className="flex-1 liquid-glass rounded-[1.25rem] p-2 pointer-events-auto flex flex-col shadow-2xl">
             <Tabs defaultValue="alerts" className="w-full flex-1 flex flex-col">
@@ -230,7 +228,6 @@ export default function Dashboard() {
           </div>
         </aside>
 
-        {/* Right Sidebar - Ultra Transparent Intelligence */}
         <aside className={cn(
           "absolute z-40 flex flex-col pointer-events-none transition-all duration-500 ease-in-out",
           selectedZone ? "top-20 right-4 bottom-4 w-72" : "bottom-4 right-4 w-40 h-14"

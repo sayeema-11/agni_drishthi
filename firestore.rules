@@ -1,0 +1,25 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Forest zone definitions: Read-only for all users
+    match /zones/{zoneId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    
+    // Citizen reports: 
+    // - Anyone can create a report (public citizen reporting)
+    // - Only authenticated Rangers can read or update reports
+    match /complaints/{complaintId} {
+      allow create: if true;
+      allow read, update: if request.auth != null;
+    }
+    
+    // Help centres/Contact info: Read-only for all
+    match /help_centres/{centreId} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}
