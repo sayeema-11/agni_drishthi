@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -36,6 +37,7 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
       zoom={5} 
       className="w-full h-full z-0"
       zoomControl={false}
+      preferCanvas={true} // Crucial for performance with many markers
     >
       <TileLayer
         url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
@@ -69,7 +71,7 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
         </CircleMarker>
       ))}
 
-      {/* NASA FIRMS Hotspots */}
+      {/* NASA FIRMS Hotspots - limited for performance */}
       {hotspots.map((h: any, i: number) => (
         <CircleMarker 
           key={`hotspot-${i}`}

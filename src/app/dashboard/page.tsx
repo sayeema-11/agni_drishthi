@@ -8,12 +8,14 @@ import { Navbar } from '@/components/navbar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Flame, Wind, Droplets, Thermometer, Radio, AlertTriangle, ChevronRight, Share2 } from 'lucide-react';
+import { Flame, Wind, Droplets, Thermometer, Radio, AlertTriangle, ChevronRight, Share2, Loader2 } from 'lucide-react';
 import { rangerFireRiskAnalysis } from '@/ai/flows/ranger-fire-risk-analysis';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { seedDatabase } from '@/lib/db-seed';
 
-const MapClient = dynamic(() => import('@/components/dashboard/map-client'), { ssr: false });
+const MapClient = dynamic(() => import('@/components/dashboard/map-client'), { 
+  ssr: false,
+  loading: () => <div className="w-full h-full bg-[#0a0f0a] flex items-center justify-center"><Loader2 className="w-10 h-10 text-primary animate-spin" /></div>
+});
 
 export default function Dashboard() {
   const firestore = useFirestore();
@@ -33,19 +35,22 @@ export default function Dashboard() {
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
 
   useEffect(() => {
-    // 1. Seed Database if empty (on the client check)
-    seedDatabase();
-    
-    // 2. Fetch NASA Hotspots (External API Proxy)
-    fetch('/api/firms-hotspots').then(res => res.json()).then(setHotspots);
+    // Seeding is handled by the API on first fetch, no need to do it here on the client
+    fetch('/api/firms-hotspots')
+      .then(res => res.json())
+      .then(data => setHotspots(data.slice(0, 300))); // Limit hotspots for map performance
   }, []);
 
   const handleZoneSelect = async (zone: any) => {
     setSelectedZone(zone);
     setAnalysis(null);
-    const res = await fetch(`/api/zones/${zone.id}/data`);
-    const data = await res.json();
-    setZoneData(data);
+    try {
+      const res = await fetch(`/api/zones/${zone.id}/data`);
+      const data = await res.json();
+      setZoneData(data);
+    } catch (e) {
+      console.error("Failed to fetch zone data", e);
+    }
   };
 
   const generateAIAlert = async () => {
@@ -151,7 +156,7 @@ export default function Dashboard() {
                   </div>
 
                   <div className="space-y-3">
-                    <Button variant="outline" className="w-full justify-between glass-panel border-white/10 text-white font-bold" onClick={generateAIAlert}>
+                    <Button variant="outline" className="w-full justify-between glass-panel border-white/10 text-white font-bold" onClick={generateAIAlert} disabled={loadingAnalysis}>
                       {loadingAnalysis ? "Analyzing Risk..." : "Generate AI Analysis"}
                       <ChevronRight className="w-4 h-4" />
                     </Button>
