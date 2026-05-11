@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -60,17 +59,16 @@ export function ChatAssistant() {
     });
   };
 
-  const executeReportAction = async (description: string) => {
+  const executeReportAction = async (description: string, lat: number, lng: number) => {
     setIsExecuting(true);
     try {
-      const location = await fetchCurrentLocation();
       const aiMeta = await classifyCitizenReport({ description });
       
       const reportData = {
         description,
         urgency: 'medium',
-        lat: location.lat,
-        lng: location.lng,
+        lat,
+        lng,
         status: 'pending',
         source: 'ai_assistant',
         ai_classification: aiMeta,
@@ -82,7 +80,7 @@ export function ChatAssistant() {
       const successMsg: Message = {
         id: Date.now().toString(),
         role: 'assistant',
-        content: `Tactical link established. GPS locked. SITREP submitted to Ranger Command Grid.`,
+        content: `Tactical link established. SITREP submitted to Ranger Command Grid.`,
         timestamp: new Date(),
         isAction: true
       };
@@ -114,7 +112,14 @@ export function ChatAssistant() {
     setIsThinking(true);
 
     try {
-      const result = await voiceAssistant({ query: currentInput });
+      // Proactively fetch location for all inputs to provide spatial context
+      const location = await fetchCurrentLocation();
+      
+      const result = await voiceAssistant({ 
+        query: currentInput,
+        lat: location.lat,
+        lng: location.lng
+      });
       
       const assistantMsg: Message = {
         id: (Date.now() + 1).toString(),
@@ -144,7 +149,7 @@ export function ChatAssistant() {
       }
 
       if (result.intent === 'SUBMIT_REPORT' && result.reportDescription) {
-        await executeReportAction(result.reportDescription);
+        await executeReportAction(result.reportDescription, location.lat, location.lng);
       }
 
     } catch (error) {
