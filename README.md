@@ -6,7 +6,7 @@ AI-powered forest fire early warning system for India. Integrates NASA FIRMS sat
 
 If you are seeing a 404 error after deployment, it is almost certainly because the **Environment Variables** are missing. Vercel needs these to build the pages correctly.
 
-1. **GitHub Upload**: Push your extracted ZIP files to a new GitHub repository.
+1. **GitHub Upload**: Push your project to a new GitHub repository.
 2. **Import to Vercel**: Connect your GitHub account and import the repository.
 3. **CRITICAL: Add Environment Variables**: In the Vercel project settings, go to "Environment Variables" and add these EXACTLY:
    - `NEXT_PUBLIC_FIREBASE_API_KEY`: (Found in Firebase Settings)

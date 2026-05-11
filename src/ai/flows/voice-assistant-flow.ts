@@ -50,7 +50,7 @@ const findNearestForest = ai.defineTool(
 
     snapshot.forEach(doc => {
       const data = doc.data();
-      const d = Math.sqrt(Math.pow(data.lat - input.lat, 2) + Math.pow(data.lng - input.lng, 2)) * 111; // Rough Km
+      const d = Math.sqrt(Math.pow(data.lat - input.lat, 2) + Math.pow(data.lng - input.lng, 2)) * 111; 
       if (d < nearest.dist) {
         nearest = { name: data.name, dist: d };
       }
@@ -74,14 +74,9 @@ async function toWav(
     });
 
     let bufs = [] as any[];
-    writer.on('error', (err) => {
-      console.error('WAV Writer Error:', err);
-      reject(err);
-    });
+    writer.on('error', (err) => reject(err));
     writer.on('data', (d) => bufs.push(d));
-    writer.on('end', () => {
-      resolve(Buffer.concat(bufs).toString('base64'));
-    });
+    writer.on('end', () => resolve(Buffer.concat(bufs).toString('base64')));
 
     writer.write(pcmData);
     writer.end();
@@ -106,14 +101,14 @@ const brainPrompt = ai.definePrompt({
   
   INTENT RULES:
   - If the user asks you to "report smoke", "fire", or "report for me": set intent to "SUBMIT_REPORT" and extract description. 
-  - If coordinates (lat/lng) are provided in the input AND the user is reporting something, ALWAYS use the findNearestForest tool to identify where they are. 
-  - If you find a nearest forest, mention its name naturally in your response (e.g., "I've locked your location near Avalahalli Forest...").
+  - If coordinates (lat/lng) are provided, ALWAYS use findNearestForest tool to identify proximity. Mention the nearest forest name naturally.
+  - If user asks to "locate" or "find" a specific place, set redirectTo to "/dashboard" and locateZone to the place name.
   
   CONTENT RULES:
-  - Be helpful and professional.
-  - Keep text responses under 3 sentences.`,
+  - You are a helpful AI assistant. While focused on India, you can provide global geographic context (e.g., locating the Amazon) if asked.
+  - Keep responses professional and under 3 sentences.`,
   prompt: `User says: {{{query}}}
-  User Location: Lat {{lat}}, Lng {{lng}}`,
+  Location: Lat {{lat}}, Lng {{lng}}`,
 });
 
 export async function voiceAssistant(input: VoiceAssistantInput): Promise<VoiceAssistantOutput> {
@@ -130,12 +125,7 @@ const voiceAssistantFlow = ai.defineFlow(
     try {
       const { output: brainResult } = await brainPrompt(input);
       const text = brainResult?.text || "Tactical link established. How can I assist?";
-      const redirectTo = brainResult?.redirectTo;
-      const intent = brainResult?.intent || 'NONE';
-      const reportDescription = brainResult?.reportDescription;
-      const locateZone = brainResult?.locateZone;
-      const nearestZoneName = brainResult?.nearestZoneName;
-
+      
       let audioDataUri = "";
       try {
         const { media } = await ai.generate({
@@ -160,22 +150,22 @@ const voiceAssistantFlow = ai.defineFlow(
           audioDataUri = 'data:audio/wav;base64,' + wavBase64;
         }
       } catch (audioError) {
-        console.warn("Audio generation failed:", audioError);
+        console.warn("Audio generation skipped/failed:", audioError);
       }
 
       return {
         text,
         audio: audioDataUri,
-        redirectTo,
-        intent,
-        reportDescription,
-        locateZone,
-        nearestZoneName
+        redirectTo: brainResult?.redirectTo,
+        intent: brainResult?.intent || 'NONE',
+        reportDescription: brainResult?.reportDescription,
+        locateZone: brainResult?.locateZone,
+        nearestZoneName: brainResult?.nearestZoneName
       };
     } catch (error: any) {
-      console.error("Voice Assistant Flow Critical Error:", error);
+      console.error("Voice Assistant Error:", error);
       return {
-        text: "Signal interference detected. Please re-send command.",
+        text: "I am having trouble connecting to the intelligence grid. Please check your signal.",
         audio: "",
         intent: 'NONE'
       };
