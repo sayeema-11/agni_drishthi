@@ -1,4 +1,4 @@
-# Workflow for building a Next.js site to ensure it is deployment-ready.
+# Optimized workflow for AGNI-DRISHTI deployment
 name: Next.js Build Check
 
 on:
@@ -26,7 +26,6 @@ jobs:
       - name: Build with Next.js
         run: npm run build
         env:
-          # Providing placeholder values to ensure build-time static generation doesn't fail
-          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY || 'build-time-placeholder' }}
-          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'build-time-placeholder' }}
-          GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY || 'build-time-placeholder' }}
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY || 'build-placeholder' }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'build-placeholder' }}
+          GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY || 'build-placeholder' }}

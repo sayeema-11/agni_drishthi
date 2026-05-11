@@ -102,10 +102,10 @@ const brainPrompt = ai.definePrompt({
   INTENT RULES:
   - If the user asks you to "report smoke", "fire", or "report for me": set intent to "SUBMIT_REPORT" and extract description. 
   - If coordinates (lat/lng) are provided, ALWAYS use findNearestForest tool to identify proximity. Mention the nearest forest name naturally.
-  - If user asks to "locate" or "find" a specific place, set redirectTo to "/dashboard" and locateZone to the place name.
+  - If user asks to "locate" or "find" a specific place (e.g., "Locate Avalahalli"), set redirectTo to "/dashboard" and locateZone to the place name.
   
   CONTENT RULES:
-  - You are a helpful AI assistant. While focused on India, you can provide global geographic context (e.g., locating the Amazon) if asked.
+  - You are a helpful AI assistant. While focused on India, you can provide global geographic context if asked.
   - Keep responses professional and under 3 sentences.`,
   prompt: `User says: {{{query}}}
   Location: Lat {{lat}}, Lng {{lng}}`,

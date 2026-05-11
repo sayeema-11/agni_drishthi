@@ -2,29 +2,42 @@
 
 AI-powered forest fire early warning system for India. Integrates NASA FIRMS satellite telemetry with trilingual AI citizen reporting and a tactical agentic chat assistant.
 
-## 🚀 Deployment Instructions
+## 🚀 COMPLETE DEPLOYMENT GUIDE
 
-### 1. GitHub CI/CD
-This project includes a `.github/workflows/nextjs.yml` file. When you push to GitHub, it will automatically run a build check. The workflow is optimized to use `npm install` so it will work even if your initial upload is missing a `package-lock.json`.
+### 1. Preparing the Code
+1. Click the **Export** icon in the top-right of the Firebase Studio IDE.
+2. Download and unzip the project on your local machine.
 
-### 2. Vercel (FIXING 404 ERRORS)
-If you see a 404 error on Vercel after deployment, it is because the **Environment Variables** are missing. Vercel requires these to build the pages correctly.
+### 2. GitHub Setup (Fixing Build Errors)
+This project includes a `.github/workflows/nextjs.yml` file optimized for GitHub Actions. It uses `npm install` to avoid errors when a `package-lock.json` is missing.
+1. Create a repository on GitHub.
+2. In your terminal, run:
+   ```bash
+   git init
+   git add .
+   git commit -m "Tactical Grid Initialized"
+   git branch -M main
+   git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO_NAME.git
+   git push -u origin main
+   ```
 
-1. **Import to Vercel**: Connect your GitHub repo.
-2. **Add Environment Variables**: In Vercel Project Settings (Settings -> Environment Variables), add these EXACTLY:
-   - `NEXT_PUBLIC_FIREBASE_API_KEY`: (From your Firebase Settings)
-   - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`: (Your Firebase Project ID)
+### 3. Vercel Deployment (FIXING 404 ERRORS)
+If you see a 404 error on Vercel, it is almost certainly because the **Environment Variables** were not added before the first build. Vercel needs these to generate the pages.
+
+1. **Import Project**: Connect Vercel to your GitHub repo.
+2. **ADD ENVIRONMENT VARIABLES**: Under "Project Settings" -> "Environment Variables", add:
+   - `NEXT_PUBLIC_FIREBASE_API_KEY`: (From Firebase Console)
+   - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`: (Your Project ID)
    - `GOOGLE_GENAI_API_KEY`: (Your Gemini API key from Google AI Studio)
-3. **Redeploy**: Go to the "Deployments" tab in Vercel and select "Redeploy" from the three-dot menu.
+3. **REDEPLOY**: After adding the variables, go to "Deployments", click the three dots on your failed deployment, and select **Redeploy**.
 
 ## 🛠️ Local Development
 1. `npm install`
-2. Create `.env` file with the keys above.
+2. Create a `.env` file with the keys above.
 3. `npm run dev`
 4. Open [http://localhost:9002](http://localhost:9002).
 
 ## Features
-- **Agentic AI Assistant**: Recognizes "locate" commands and "report" intents.
-- **Geospatial Awareness**: Automatically finds the nearest forest (e.g., Avalahalli) when reporting smoke.
-- **Tactical Dashboard**: Real-time map with NASA FIRMS hotspots and citizen reports.
-- **Liquid Glass HUD**: 32px backdrop blur for an immersive tactical experience.
+- **Agentic AI Assistant**: Automatically handles "report smoke" intents with GPS precision.
+- **Geospatial Awareness**: Identifies nearest forest (e.g., Avalahalli) using live coordinates.
+- **Tactical Dashboard**: Immersive Liquid Glass HUD with NASA FIRMS hotspots and live SITREPs.
