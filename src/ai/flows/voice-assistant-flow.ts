@@ -18,6 +18,8 @@ const VoiceAssistantOutputSchema = z.object({
   text: z.string().describe('The text response to the user.'),
   audio: z.string().describe('Data URI of the audio response in WAV format.'),
   redirectTo: z.string().optional().describe('An optional URL path to redirect the user to if they express specific intent.'),
+  intent: z.enum(['NONE', 'NAVIGATE', 'SUBMIT_REPORT']).optional().describe('The specific action intent detected.'),
+  reportDescription: z.string().optional().describe('The description to use for a report if intent is SUBMIT_REPORT.'),
 });
 export type VoiceAssistantOutput = z.infer<typeof VoiceAssistantOutputSchema>;
 
@@ -55,17 +57,19 @@ const brainPrompt = ai.definePrompt({
   output: { 
     schema: z.object({
       text: z.string(),
-      redirectTo: z.string().optional()
+      redirectTo: z.string().optional(),
+      intent: z.enum(['NONE', 'NAVIGATE', 'SUBMIT_REPORT']).optional(),
+      reportDescription: z.string().optional()
     })
   },
   system: `You are the Agni-Drishti Tactical Assistant, a high-intelligence forest fire early warning agent for India. 
   Your goal is to be concise, professional, and helpful. 
   
-  NAVIGATION RULES:
-  - If the user wants to REPORT a fire, smoke, or incident: set redirectTo to "/report".
-  - If the user wants to see the MAP, tactical grid, or current location: set redirectTo to "/dashboard".
-  - If the user wants to see LIVE ALERTS or the intelligence feed: set redirectTo to "/alerts".
-  - If the user asks about the MISSION or what we do: set redirectTo to "/about".
+  INTENT RULES:
+  - If the user asks you to "report a smoke", "submit a fire report", or "report for me": set intent to "SUBMIT_REPORT" and extract the fire description into "reportDescription". 
+  - If the user wants to see the MAP or DASHBOARD: set intent to "NAVIGATE" and set redirectTo to "/dashboard".
+  - If the user wants to see LIVE ALERTS: set intent to "NAVIGATE" and set redirectTo to "/alerts".
+  - If the user asks about MISSION or ABOUT: set intent to "NAVIGATE" and set redirectTo to "/about".
 
   CONTENT RULES:
   - Only talk about: Forest fire risks in India, Agni-Drishti features (NASA FIRMS, Citizen reporting), and safety protocols.
@@ -90,8 +94,10 @@ const voiceAssistantFlow = ai.defineFlow(
       const { output: brainResult } = await brainPrompt(input);
       const text = brainResult?.text || "I am analyzing the satellite grid. How can I assist you with fire safety?";
       const redirectTo = brainResult?.redirectTo;
+      const intent = brainResult?.intent || 'NONE';
+      const reportDescription = brainResult?.reportDescription;
 
-      // 2. Generate audio response for the text (Optional Enhancement)
+      // 2. Generate audio response for the text
       let audioDataUri = "";
       try {
         const { media } = await ai.generate({
@@ -116,19 +122,22 @@ const voiceAssistantFlow = ai.defineFlow(
           audioDataUri = 'data:audio/wav;base64,' + wavBase64;
         }
       } catch (audioError) {
-        console.warn("Audio generation failed, but proceeding with text:", audioError);
+        console.warn("Audio generation failed:", audioError);
       }
 
       return {
         text,
         audio: audioDataUri,
-        redirectTo
+        redirectTo,
+        intent,
+        reportDescription
       };
     } catch (error: any) {
       console.error("Voice Assistant Flow Critical Error:", error);
       return {
         text: "I'm having trouble connecting to the intelligence grid right now. Please check your signal.",
-        audio: "" 
+        audio: "",
+        intent: 'NONE'
       };
     }
   }
