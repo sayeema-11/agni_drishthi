@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { collection, query, orderBy, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Navbar } from '@/components/navbar';
@@ -8,14 +9,16 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from '@/components/ui/input';
 import { 
   Flame, Wind, Droplets, Thermometer, Radio, AlertTriangle, 
   ChevronRight, Share2, Loader2, Map as MapIcon, Shield, 
-  CheckCircle2, AlertOctagon, Navigation, Info, Clock, ExternalLink, X, MapPin
+  CheckCircle2, AlertOctagon, Navigation, Info, Clock, ExternalLink, X, MapPin, Search
 } from 'lucide-react';
 import { rangerFireRiskAnalysis } from '@/ai/flows/ranger-fire-risk-analysis';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
+import Fuse from 'fuse.js';
 
 const MapClient = dynamic(() => import('@/components/dashboard/map-client'), { 
   ssr: false,
@@ -40,6 +43,7 @@ export default function Dashboard() {
   const [analysis, setAnalysis] = useState<any>(null);
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
   const [currentTime, setCurrentTime] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     setCurrentTime(new Date().toLocaleTimeString());
@@ -52,10 +56,23 @@ export default function Dashboard() {
     return () => clearInterval(timer);
   }, []);
 
+  const fuse = useMemo(() => {
+    return new Fuse(zones, {
+      keys: ['name', 'state', 'type'],
+      threshold: 0.4, // Typos tolerance
+    });
+  }, [zones]);
+
+  const filteredZones = useMemo(() => {
+    if (!searchQuery) return zones;
+    return fuse.search(searchQuery).map(result => result.item);
+  }, [searchQuery, zones, fuse]);
+
   const handleZoneSelect = async (zone: any) => {
     setSelectedZone(zone);
     setAnalysis(null);
     setZoneData(null);
+    setSearchQuery("");
     
     try {
       const res = await fetch(`/api/zones/${zone.id}/data`);
@@ -116,6 +133,35 @@ export default function Dashboard() {
             <Clock className="w-3 h-3" /> {currentTime}
           </span>
         </div>
+        <div className="flex-1 max-w-md px-8">
+           <div className="relative group">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-primary transition-colors" />
+              <Input 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search Forest or National Park (Typo tolerant)..." 
+                className="bg-white/5 border-white/10 rounded-full pl-12 h-9 text-xs focus:ring-primary focus:border-primary transition-all w-full"
+              />
+              {searchQuery && (
+                <div className="absolute top-full left-0 right-0 mt-2 bg-[#0a0f0a]/95 backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden shadow-2xl z-50">
+                  <ScrollArea className="max-h-60">
+                    {filteredZones.length > 0 ? filteredZones.map((z: any) => (
+                      <div 
+                        key={z.id} 
+                        className="p-3 hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-0"
+                        onClick={() => handleZoneSelect(z)}
+                      >
+                        <p className="text-white text-xs font-bold">{z.name}</p>
+                        <p className="text-[9px] text-white/40 uppercase tracking-widest">{z.state} • {z.type}</p>
+                      </div>
+                    )) : (
+                      <div className="p-4 text-center text-white/20 text-[10px] uppercase font-bold">No forest found</div>
+                    )}
+                  </ScrollArea>
+                </div>
+              )}
+           </div>
+        </div>
         <div className="flex items-center gap-4">
           <Badge variant="outline" className="border-primary/20 text-primary bg-primary/5 text-[9px] uppercase tracking-widest font-bold">NASA MODIS Active</Badge>
           <Badge variant="outline" className="border-accent/20 text-accent bg-accent/5 text-[9px] uppercase tracking-widest font-bold">Open-Meteo Synced</Badge>
@@ -166,7 +212,7 @@ export default function Dashboard() {
                       onClick={() => handleZoneSelect(z)}
                     >
                       <h3 className="text-sm font-bold text-white group-hover:text-primary transition-colors">{z.name}</h3>
-                      <p className="text-[9px] text-white/40 font-bold uppercase tracking-widest">{z.state}</p>
+                      <p className="text-[9px] text-white/40 font-bold uppercase tracking-widest">{z.state} • {z.type}</p>
                     </div>
                   ))}
                 </div>
@@ -195,7 +241,7 @@ export default function Dashboard() {
                   <Badge className="bg-primary/20 text-primary border-none text-[9px] px-3 py-1 font-bold uppercase tracking-[0.2em]">COMMAND PROFILE</Badge>
                   <Button variant="ghost" size="icon" className="text-white/40 hover:text-white" onClick={() => setSelectedZone(null)}><X className="w-4 h-4" /></Button>
                 </div>
-                <h2 className="text-5xl font-headline font-bold text-white tracking-tighter leading-none">{selectedZone.name}</h2>
+                <h2 className="text-4xl font-headline font-bold text-white tracking-tighter leading-none">{selectedZone.name}</h2>
                 <div className="flex items-center gap-3 text-white/40 text-xs mt-3 font-bold uppercase tracking-widest">
                   <MapPin className="w-3 h-3 text-primary" /> {selectedZone.lat.toFixed(4)}, {selectedZone.lng.toFixed(4)}
                 </div>
