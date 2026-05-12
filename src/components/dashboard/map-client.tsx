@@ -137,7 +137,7 @@ function MapContent({ zones, hotspots, complaints, onZoneSelect, selectedZoneCen
         >
           <Popup className="custom-popup" closeButton={false}>
             <div className="p-2 text-center">
-              <h3 className="font-bold text-white text-[10px]">{zone.name}</h3>
+              <h3 className="font-bold text-white text-[10px] uppercase tracking-tighter">{zone.name}</h3>
               <p className="text-[8px] text-primary font-bold uppercase tracking-widest mt-1">Interdiction Active</p>
             </div>
           </Popup>
@@ -167,10 +167,10 @@ function MapContent({ zones, hotspots, complaints, onZoneSelect, selectedZoneCen
           icon={icon}
         >
           <Popup className="custom-popup">
-            <div className="p-2 min-w-[120px]">
-              <span className="text-[8px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full font-bold">CITIZEN INTEL</span>
-              <h3 className="font-bold mt-1 text-white text-[10px]">{c.description}</h3>
-              <p className="text-[8px] text-white/50 mt-1 uppercase">Status: <span className="text-primary font-bold">{c.status}</span></p>
+            <div className="p-2 min-w-[140px]">
+              <span className="text-[9px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">CITIZEN INTEL</span>
+              <h3 className="font-bold mt-2 text-white text-[11px] uppercase tracking-tighter leading-tight">{c.description}</h3>
+              <p className="text-[9px] text-white/50 mt-1.5 uppercase font-medium">Status: <span className="text-primary font-bold">{c.status}</span></p>
             </div>
           </Popup>
         </Marker>
