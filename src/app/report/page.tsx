@@ -43,12 +43,13 @@ export default function ReportPage() {
   [firestore]);
   const { data: recentReports } = useCollection(recentReportsQuery);
 
-  const fetchLocation = useCallback(async () => {
+  const fetchLocation = useCallback(() => {
     if (locating) return;
     setLocating(true);
     
     if (!navigator.geolocation) {
       setLocating(false);
+      toast({ variant: "destructive", title: "GPS Error", description: "Browser geolocation is not available." });
       return;
     }
 
@@ -57,35 +58,50 @@ export default function ReportPage() {
         setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setLocating(false);
       },
-      () => {
-        // Fallback for demo/restricted envs
-        setLocation({ lat: 13.1186, lng: 77.5857 });
+      (err) => {
+        console.warn("GPS Lock Failed, using fallback grid:", err.message);
+        // Fallback for demo/restricted envs - Bannerghatta area
+        setLocation({ lat: 12.8000, lng: 77.5700 });
         setLocating(false);
       },
-      { enableHighAccuracy: true, timeout: 5000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
-  }, [locating]);
+  }, [locating, toast]);
 
+  // Initial location fetch
   useEffect(() => {
-    fetchLocation();
-  }, [fetchLocation]);
+    const timer = setTimeout(() => {
+      fetchLocation();
+    }, 500);
+    return () => clearTimeout(timer);
+  }, []);
 
+  // Update nearest zone when location or zones change
   useEffect(() => {
-    if (location && zones.length > 0) {
-      let nearest = { name: "Unknown Forest Node", dist: Infinity };
-      zones.forEach((z: any) => {
-        const d = Math.sqrt(Math.pow(z.lat - location.lat, 2) + Math.pow(z.lng - location.lng, 2));
-        if (d < nearest.dist) {
-          nearest = { name: z.name, dist: d };
-        }
-      });
-      setNearestZone(nearest.name);
+    if (location) {
+      if (zones && zones.length > 0) {
+        let nearest = { name: "Unknown Forest Node", dist: Infinity };
+        zones.forEach((z: any) => {
+          const d = Math.sqrt(Math.pow(z.lat - location.lat, 2) + Math.pow(z.lng - location.lng, 2));
+          if (d < nearest.dist) {
+            nearest = { name: z.name, dist: d };
+          }
+        });
+        setNearestZone(nearest.name);
+      } else {
+        // Fallback if zones are still loading or empty
+        setNearestZone("Primary Forest Grid");
+      }
     }
   }, [location, zones]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast({ variant: "destructive", title: "File Too Large", description: "Evidence photo must be under 2MB." });
+        return;
+      }
       const reader = new FileReader();
       reader.onloadend = () => {
         setPhoto(reader.result as string);
@@ -96,7 +112,8 @@ export default function ReportPage() {
   };
 
   const toggleVoice = () => {
-    if (!('webkitSpeechRecognition' in window)) {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
       toast({ variant: "destructive", title: "Voice Error", description: "Browser link failed." });
       return;
     }
@@ -104,7 +121,7 @@ export default function ReportPage() {
       setIsListening(false);
       return;
     }
-    const recognition = new (window as any).webkitSpeechRecognition();
+    const recognition = new SpeechRecognition();
     recognition.continuous = false;
     const langMap: Record<string, string> = { en: 'en-IN', hi: 'hi-IN', kn: 'kn-IN' };
     recognition.lang = langMap[language] || 'en-IN';
@@ -123,20 +140,23 @@ export default function ReportPage() {
     setUrgency("medium");
     setSubmitted(false);
     setNearestZone("Locating...");
+    setLocation(null);
     fetchLocation();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!description) {
-      toast({ variant: "destructive", title: "Input Required", description: "Provide details." });
+      toast({ variant: "destructive", title: "Input Required", description: "Provide incident details." });
+      return;
+    }
+    if (!location) {
+      toast({ variant: "destructive", title: "Positioning Failed", description: "Wait for GPS lock before submitting." });
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const currentLoc = location || { lat: 13.1186, lng: 77.5857 };
-
       const aiResult = await classifyCitizenReport({ 
         description, 
         photo_base64: photo || undefined 
@@ -145,9 +165,9 @@ export default function ReportPage() {
       const reportData = {
         description,
         urgency,
-        lat: currentLoc.lat,
-        lng: currentLoc.lng,
-        zone_name: nearestZone,
+        lat: location.lat,
+        lng: location.lng,
+        zone_name: nearestZone === "Locating..." ? "Primary Forest Grid" : nearestZone,
         status: 'pending',
         source: 'citizen',
         photo_url: photo,
@@ -168,6 +188,7 @@ export default function ReportPage() {
       setSubmitted(true);
       toast({ title: "Link Synchronized", description: "Ground intelligence routed to Command." });
     } catch (e) {
+      console.error("SITREP Submission Error:", e);
       toast({ variant: "destructive", title: "Sync Failure", description: "Grid interference detected." });
     } finally {
       setIsSubmitting(false);
@@ -209,6 +230,7 @@ export default function ReportPage() {
             
             <div className="flex flex-col items-center gap-6">
               <button 
+                type="button"
                 onClick={toggleVoice}
                 className={cn(
                   "w-32 h-32 rounded-full flex items-center justify-center transition-all duration-700 shadow-[0_0_40px_rgba(255,92,26,0.3)] hover:scale-105",
@@ -279,7 +301,7 @@ export default function ReportPage() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <span className="text-[9px] text-primary font-bold uppercase block tracking-widest">Evidence</span>
-                        <button onClick={(e) => { e.stopPropagation(); setPhoto(null); }} className="text-[8px] text-white/40 hover:text-destructive flex items-center gap-1 mt-0.5 font-bold uppercase">
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setPhoto(null); }} className="text-[8px] text-white/40 hover:text-destructive flex items-center gap-1 mt-0.5 font-bold uppercase">
                           <X className="w-2 h-2" /> Purge
                         </button>
                       </div>
@@ -299,13 +321,13 @@ export default function ReportPage() {
               </div>
 
               {location && (
-                <div className="flex items-center gap-2 text-primary font-bold animate-in fade-in slide-in-from-top-2">
+                <div className="flex items-center gap-2 text-primary font-bold animate-in fade-in slide-in-from-top-2 p-2 bg-primary/5 rounded-2xl border border-primary/10">
                   <MapPin className="w-4 h-4" />
-                  <span className="text-[10px] uppercase tracking-widest">Target: {nearestZone}</span>
+                  <span className="text-[10px] uppercase tracking-widest truncate">Target: {nearestZone}</span>
                 </div>
               )}
 
-              <Button type="submit" disabled={isSubmitting || !description} className="w-full bg-primary h-14 rounded-3xl font-bold text-lg hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group uppercase tracking-widest">
+              <Button type="submit" disabled={isSubmitting || !description || !location} className="w-full bg-primary h-14 rounded-3xl font-bold text-lg hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group uppercase tracking-widest">
                 {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <Send className="w-6 h-6 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />}
                 {t('report.submit')}
               </Button>
@@ -347,7 +369,7 @@ export default function ReportPage() {
                     <div className="flex-1 space-y-1">
                       <p className="text-sm text-white/70 leading-relaxed italic group-hover:text-white transition-colors">"{report.description}"</p>
                       {report.zone_name && (
-                        <p className="text-[9px] text-primary font-bold uppercase flex items-center gap-1">
+                        <p className="text-[9px] text-primary font-bold uppercase flex items-center gap-1 mt-2">
                           <MapPin className="w-2.5 h-2.5" /> {report.zone_name} Range
                         </p>
                       )}
