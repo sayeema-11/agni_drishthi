@@ -52,6 +52,9 @@ export default function Dashboard() {
   const [showLeftSidebar, setShowLeftSidebar] = useState(false);
 
   useEffect(() => {
+    // Ensure grid nodes are seeded and reachable
+    fetch('/api/zones').catch(err => console.error("Grid Sync Error:", err));
+    
     setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     const timer = setInterval(() => setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })), 1000);
     
@@ -64,16 +67,17 @@ export default function Dashboard() {
   }, []);
 
   const fuse = useMemo(() => {
-    return new Fuse(zones, {
+    return new Fuse(zones || [], {
       keys: ['name', 'state'],
-      threshold: 0.35,
+      threshold: 0.4,
+      distance: 100,
     });
   }, [zones]);
 
   const filteredZones = useMemo(() => {
-    if (!searchQuery) return zones;
+    if (!searchQuery) return [];
     return fuse.search(searchQuery).map(result => result.item);
-  }, [searchQuery, zones, fuse]);
+  }, [searchQuery, fuse]);
 
   const handleZoneSelect = async (zone: any) => {
     setSelectedZone(zone);
@@ -93,7 +97,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     const q = searchParams.get('search');
-    if (q && zones.length > 0) {
+    if (q && zones && zones.length > 0) {
       const results = fuse.search(q);
       if (results.length > 0) {
         handleZoneSelect(results[0].item);
@@ -138,11 +142,12 @@ export default function Dashboard() {
           />
         </div>
 
+        {/* Top Tactical Bar */}
         <div className="absolute top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
           <div className="liquid-glass h-10 rounded-full px-3 md:px-5 flex items-center gap-2 md:gap-4 shadow-2xl max-w-lg w-full pointer-events-auto">
             <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
               <span className="flex items-center gap-1 text-primary font-bold text-[8px] uppercase tracking-widest">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> {t('grid.sync')}
+                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> Syncing...
               </span>
             </div>
 
@@ -151,14 +156,20 @@ export default function Dashboard() {
               <Input 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search..." 
+                placeholder="Search forest zones..." 
                 className="bg-transparent border-none rounded-full pl-8 h-7 text-[10px] focus:ring-0 transition-all w-full placeholder:text-white/10 text-white font-medium"
               />
-              {searchQuery && (
-                <div className="absolute top-full left-0 right-0 mt-2 liquid-glass rounded-2xl overflow-hidden shadow-2xl z-[60]">
+              
+              {/* Search Results Dropdown */}
+              {searchQuery && filteredZones.length > 0 && (
+                <div className="absolute top-full left-0 right-0 mt-2 liquid-glass rounded-2xl overflow-hidden shadow-2xl z-[70] border border-white/10 pointer-events-auto">
                   <ScrollArea className="max-h-60">
                     {filteredZones.map((z: any) => (
-                      <div key={z.id} className="p-3 hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-0" onClick={() => handleZoneSelect(z)}>
+                      <div 
+                        key={z.id} 
+                        className="p-3 hover:bg-white/10 cursor-pointer border-b border-white/5 last:border-0 transition-colors" 
+                        onClick={() => handleZoneSelect(z)}
+                      >
                         <p className="text-white text-[10px] font-bold">{z.name}</p>
                         <p className="text-[7px] text-white/30 uppercase tracking-widest">{z.state}</p>
                       </div>
@@ -183,6 +194,7 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Dashboard Sidebars */}
         <aside className={cn(
           "absolute top-20 left-4 bottom-36 w-64 md:w-52 z-40 flex flex-col transition-all duration-300 pointer-events-none",
           showLeftSidebar ? "translate-x-0" : "-translate-x-[calc(100%+20px)] md:translate-x-0"
@@ -261,7 +273,7 @@ export default function Dashboard() {
                   <ScrollArea className="flex-1 -mx-2 px-2">
                     <div className="space-y-4 pb-4">
                       <div className="grid grid-cols-2 gap-2">
-                        <MetricCard icon={<Thermometer className="w-3 h-3"/>} label="Surf" value={`${zoneData.weather.temp}°C`} />
+                        <MetricCard icon={<Wind className="w-3 h-3"/>} label="Surf" value={`${zoneData.weather.temp}°C`} />
                         <MetricCard icon={<Droplets className="w-3 h-3"/>} label="Humid" value={`${zoneData.weather.humidity}%`} />
                         <MetricCard icon={<Wind className="w-3 h-3"/>} label="Wind" value={`${zoneData.weather.wind}`} />
                         <MetricCard icon={<AlertTriangle className="w-3 h-3"/>} label="Spots" value={zoneData.nearby_hotspots} highlight={zoneData.nearby_hotspots > 0} />
