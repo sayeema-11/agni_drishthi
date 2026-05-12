@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -128,7 +129,7 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
         </LayersControl.BaseLayer>
       </LayersControl>
       
-      <ZoomControl position="bottomleft" />
+      <ZoomControl position="topleft" />
       <LocateControl />
       <LocationMarker />
       
