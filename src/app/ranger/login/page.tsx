@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
-import { Shield, Lock, Loader2, Cpu } from 'lucide-react';
+import { Shield, Lock, Loader2, Cpu, AlertCircle } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
@@ -32,12 +33,21 @@ export default function RangerLoginPage() {
       toast({ title: "Authorized", description: "Welcome to the Ranger Intelligence Grid." });
     } catch (error: any) {
       console.error("Auth Error:", error);
+      
+      let errorMessage = "Credentials verification failed.";
+      
+      if (error.code === 'auth/api-key-not-valid') {
+        errorMessage = "Tactical Grid API Key is invalid or missing. Please set NEXT_PUBLIC_FIREBASE_API_KEY in your environment variables.";
+      } else if (error.code === 'auth/auth-domain-config-required') {
+        errorMessage = "Auth domain configuration is missing. Check your Firebase settings.";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
       toast({ 
         variant: "destructive", 
         title: "Access Denied", 
-        description: error.code === 'auth/auth-domain-config-required' 
-          ? "Tactical Grid authentication domain mismatch. Check Firebase settings."
-          : (error.message || "Credentials verification failed.")
+        description: errorMessage
       });
     } finally {
       setIsLoggingIn(false);

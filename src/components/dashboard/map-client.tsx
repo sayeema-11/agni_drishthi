@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -84,9 +85,15 @@ function LocateControl() {
 
 function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, selectedZoneCenter }: any) {
   const map = useMap();
+  const [mapReady, setMapReady] = useState(false);
 
-  // CRITICAL: Prevent appendChild error by returning null until map instance is ready
-  if (!map) return null;
+  useEffect(() => {
+    if (map) {
+      setMapReady(true);
+    }
+  }, [map]);
+
+  if (!mapReady) return null;
 
   return (
     <>
