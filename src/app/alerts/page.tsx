@@ -26,7 +26,11 @@ export default function AlertsPage() {
   }, []);
 
   const citizenAlerts = complaints.map(doc => ({ ...doc, type: 'CITIZEN' }));
-  const combinedAlerts = [...citizenAlerts, ...hotspots].sort((a, b) => (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0));
+  const combinedAlerts = [...citizenAlerts, ...hotspots].sort((a, b) => {
+    const timeA = a.created_at?.seconds || 0;
+    const timeB = b.created_at?.seconds || 0;
+    return timeB - timeA;
+  });
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-6">
@@ -70,15 +74,35 @@ function FilterPill({ label, active }: { label: string; active?: boolean }) {
 
 function AlertCard({ alert }: { alert: any }) {
   const isSatellite = alert.type === 'SATELLITE';
+  const [confidence, setConfidence] = useState<number | null>(null);
+
+  useEffect(() => {
+    // Generate confidence on client mount to avoid hydration mismatch
+    setConfidence(Math.floor(Math.random() * 20) + 80);
+  }, []);
 
   return (
     <div className="glass-panel p-8 rounded-[2rem] border-white/5 hover:border-white/10 transition-all flex flex-col md:flex-row gap-8 scan-line group overflow-hidden relative">
       <div className="flex flex-col items-center justify-center w-32 border-r border-white/5 pr-8">
         <div className="w-20 h-20 rounded-full border-2 border-white/5 flex items-center justify-center relative">
-          <span className={`text-2xl font-bold ${isSatellite ? 'text-accent' : 'text-primary'}`}>{Math.floor(Math.random() * 20) + 80}%</span>
+          <span className={`text-2xl font-bold ${isSatellite ? 'text-accent' : 'text-primary'}`}>
+            {confidence !== null ? `${confidence}%` : '--%'}
+          </span>
           <svg className="absolute inset-0 w-full h-full -rotate-90">
             <circle cx="40" cy="40" r="38" fill="none" stroke="currentColor" strokeWidth="2" className="text-white/5" />
-            <circle cx="40" cy="40" r="38" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={240} strokeDashoffset={240 - (240 * 0.9)} className={isSatellite ? 'text-accent' : 'text-primary'} />
+            {confidence !== null && (
+              <circle 
+                cx="40" 
+                cy="40" 
+                r="38" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeDasharray={240} 
+                strokeDashoffset={240 - (240 * (confidence / 100))} 
+                className={isSatellite ? 'text-accent' : 'text-primary'} 
+              />
+            )}
           </svg>
         </div>
         <span className="text-[10px] text-white/40 font-bold uppercase mt-2">Confidence</span>

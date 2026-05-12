@@ -4,6 +4,10 @@ import { getFirestore, Firestore } from 'firebase/firestore';
 import { getAuth, Auth } from 'firebase/auth';
 import { firebaseConfig } from './config';
 
+/**
+ * Initializes Firebase services as a singleton.
+ * Safe to call on both client and server.
+ */
 export function initializeFirebase(): {
   firebaseApp: FirebaseApp;
   firestore: Firestore;
@@ -16,8 +20,9 @@ export function initializeFirebase(): {
   return { firebaseApp, firestore, auth };
 }
 
-export * from './provider';
-export * from './auth/use-user';
-export * from './firestore/use-collection';
-export * from './firestore/use-doc';
-export * from './firestore/use-memo-firebase';
+// Re-export hooks from their respective files to avoid client/server mixing issues
+export { useUser } from './auth/use-user';
+export { useCollection } from './firestore/use-collection';
+export { useDoc } from './firestore/use-doc';
+export { useMemoFirebase } from './firestore/use-memo-firebase';
+export { FirebaseProvider, useFirebase, useFirebaseApp, useFirestore, useAuth } from './provider';
