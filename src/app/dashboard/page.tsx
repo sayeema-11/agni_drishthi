@@ -147,7 +147,7 @@ export default function Dashboard() {
           <div className="liquid-glass h-10 rounded-full px-3 md:px-5 flex items-center gap-2 md:gap-4 shadow-2xl max-w-lg w-full pointer-events-auto">
             <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
               <span className="flex items-center gap-1 text-primary font-bold text-[8px] uppercase tracking-widest">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> Syncing...
+                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> {t('grid.scanning')}
               </span>
             </div>
 
@@ -316,7 +316,7 @@ export default function Dashboard() {
                   <Sparkles className="w-4 h-4 text-primary animate-pulse" />
                 </div>
                 <div>
-                  <h3 className="text-[8px] font-bold text-white uppercase tracking-widest">GRID SYNC</h3>
+                  <h3 className="text-[8px] font-bold text-white uppercase tracking-widest">{t('grid.sync')}</h3>
                   <p className="text-[7px] text-white/40 uppercase">Node Standby</p>
                 </div>
               </div>

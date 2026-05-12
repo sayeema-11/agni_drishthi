@@ -84,23 +84,13 @@ function LocateControl() {
   );
 }
 
-export default function MapClient({ zones, hotspots, complaints, onZoneSelect, selectedZoneCenter }: any) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) return <div className="w-full h-full bg-[#0a0f0a]" />;
-
+/**
+ * Sub-component to ensure map content only renders when map context is ready.
+ * Prevents the 'appendChild' TypeError during Leaflet initialization.
+ */
+function MapContent({ zones, hotspots, complaints, onZoneSelect, selectedZoneCenter }: any) {
   return (
-    <MapContainer 
-      center={[20.5937, 78.9629]} 
-      zoom={5} 
-      className="w-full h-full z-0"
-      zoomControl={false}
-      preferCanvas={true} 
-    >
+    <>
       <TileLayer
         url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
         attribution='&copy; CARTO'
@@ -185,6 +175,28 @@ export default function MapClient({ zones, hotspots, complaints, onZoneSelect, s
           </Popup>
         </Marker>
       ))}
+    </>
+  );
+}
+
+export default function MapClient(props: any) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return <div className="w-full h-full bg-[#0a0f0a]" />;
+
+  return (
+    <MapContainer 
+      center={[20.5937, 78.9629]} 
+      zoom={5} 
+      className="w-full h-full z-0"
+      zoomControl={false}
+      preferCanvas={true} 
+    >
+      <MapContent {...props} />
     </MapContainer>
   );
 }
