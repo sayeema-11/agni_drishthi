@@ -1,13 +1,14 @@
+
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Mic, Camera, MapPin, Send, CheckCircle2, Loader2, Map as MapIcon, Shield, HelpCircle, X, Image as ImageIcon, Navigation } from 'lucide-react';
+import { Mic, Camera, Send, CheckCircle2, Loader2, Map as MapIcon, X, Navigation } from 'lucide-react';
 import { collection, addDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
 import { classifyCitizenReport } from '@/ai/flows/citizen-report-classification-flow';
 import { useToast } from '@/hooks/use-toast';
@@ -36,13 +37,25 @@ export default function ReportPage() {
   [firestore]);
   const { data: recentReports } = useCollection(recentReportsQuery);
 
-  const fetchLocation = () => {
+  const fetchLocation = useCallback(async (force = false) => {
+    if (locating) return;
     setLocating(true);
+    
+    const options = {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0
+    };
+
     return new Promise<{lat: number, lng: number}>((resolve, reject) => {
       if (!navigator.geolocation) {
-        reject(new Error("Geolocation not supported"));
+        setLocating(false);
+        const fallback = { lat: 30.0668, lng: 79.0193 };
+        setLocation(fallback);
+        resolve(fallback);
         return;
       }
+
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
@@ -51,18 +64,31 @@ export default function ReportPage() {
           resolve(coords);
         },
         (err) => {
-          setLocating(false);
-          reject(err);
+          console.warn("GPS precision failed, trying low-power mode...", err);
+          // Try again with low accuracy if high accuracy fails
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+              setLocation(coords);
+              setLocating(false);
+              resolve(coords);
+            },
+            (finalErr) => {
+              setLocating(false);
+              const fallback = { lat: 30.0668, lng: 79.0193 };
+              setLocation(fallback);
+              resolve(fallback);
+            },
+            { enableHighAccuracy: false, timeout: 5000 }
+          );
         },
-        { enableHighAccuracy: true, timeout: 5000 }
+        options
       );
     });
-  };
+  }, [locating]);
 
   useEffect(() => {
-    fetchLocation().catch(() => {
-      setLocation({ lat: 30.0668, lng: 79.0193 });
-    });
+    fetchLocation();
   }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -79,7 +105,7 @@ export default function ReportPage() {
 
   const toggleVoice = () => {
     if (!('webkitSpeechRecognition' in window)) {
-      alert("Voice recognition not supported");
+      toast({ variant: "destructive", title: "Voice Error", description: "Browser does not support voice link." });
       return;
     }
     if (isListening) {
@@ -100,11 +126,14 @@ export default function ReportPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description) return;
+    if (!description) {
+      toast({ variant: "destructive", title: "Input Required", description: "Please provide incident details." });
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      const currentLoc = await fetchLocation().catch(() => location || { lat: 30.0668, lng: 79.0193 });
+      const currentLoc = location || await fetchLocation();
 
       const aiResult = await classifyCitizenReport({ 
         description, 
@@ -147,7 +176,7 @@ export default function ReportPage() {
     return (
       <div className="min-h-screen bg-[#0a0f0a] flex items-center justify-center p-6">
         <Navbar />
-        <div className="max-w-2xl w-full liquid-glass p-8 md:p-12 text-center space-y-8 rounded-[2.5rem] md:rounded-[3rem]">
+        <div className="max-w-2xl w-full liquid-glass p-8 md:p-12 text-center space-y-8 rounded-[2.5rem] md:rounded-[3rem] animate-in zoom-in-95 duration-700">
           <div className="w-20 h-20 md:w-24 md:h-24 bg-primary/20 rounded-full flex items-center justify-center mx-auto border-4 border-primary animate-bounce">
             <CheckCircle2 className="w-10 h-10 md:w-12 md:h-12 text-primary" />
           </div>
@@ -155,7 +184,7 @@ export default function ReportPage() {
             <h1 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tighter">जंगल रक्षित!</h1>
             <p className="text-white/60 text-base md:text-lg leading-relaxed">Your GPS-tagged information has been verified by AGNI-DRISHTI AI and routed to the nearest Forest Range Officer.</p>
           </div>
-          <Button onClick={() => setSubmitted(false)} className="bg-primary w-full md:w-auto px-12 h-14 rounded-2xl font-bold">New Report</Button>
+          <Button onClick={() => setSubmitted(false)} className="bg-primary w-full md:w-auto px-12 h-14 rounded-2xl font-bold uppercase tracking-widest shadow-2xl">New Report</Button>
         </div>
       </div>
     );
@@ -168,27 +197,27 @@ export default function ReportPage() {
       <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-10 md:gap-16">
         <section className="space-y-8 md:space-y-12">
           <div className="space-y-4">
-            <Badge className="bg-primary/20 text-primary border-none text-[10px] tracking-widest px-4 py-1">CITIZEN FRONT-LINE</Badge>
-            <h1 className="text-5xl md:text-7xl font-headline font-bold text-white tracking-tighter leading-none">Report Smoke or Fire</h1>
+            <Badge className="bg-primary/20 text-primary border-none text-[10px] tracking-widest px-4 py-1 font-bold uppercase">Citizen Front-Line</Badge>
+            <h1 className="text-5xl md:text-7xl font-headline font-bold text-white tracking-tighter leading-none uppercase">Report Smoke</h1>
             <p className="text-white/50 text-lg md:text-xl font-light">Real-time AI verification for Indian forest residents.</p>
           </div>
 
-          <div className="liquid-glass p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] border-white/5 space-y-8 md:space-y-12 relative overflow-hidden">
+          <div className="liquid-glass p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] border-white/5 space-y-8 md:space-y-12 relative overflow-hidden shadow-2xl">
             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[100px] -mr-32 -mt-32" />
             
             <div className="flex flex-col items-center gap-6">
               <button 
                 onClick={toggleVoice}
                 className={cn(
-                  "w-28 h-28 md:w-32 md:h-32 rounded-full flex items-center justify-center transition-all duration-700 shadow-[0_0_40px_rgba(255,92,26,0.3)] hover:scale-105",
-                  isListening ? 'bg-destructive animate-pulse' : 'bg-primary'
+                  "w-24 h-24 md:w-32 md:h-32 rounded-full flex items-center justify-center transition-all duration-700 shadow-[0_0_40px_rgba(255,92,26,0.3)] hover:scale-105",
+                  isListening ? 'bg-destructive animate-pulse ring-8 ring-destructive/20' : 'bg-primary'
                 )}
               >
                 <Mic className="w-10 h-10 md:w-12 md:h-12 text-white" />
               </button>
               <div className="text-center space-y-2">
                 <span className={cn("text-[10px] font-bold uppercase tracking-[0.3em]", isListening ? 'text-destructive' : 'text-primary')}>
-                  {isListening ? "🔴 Listening..." : "Tap to Speak"}
+                  {isListening ? "🔴 Recording SITREP..." : "Tap to Speak"}
                 </span>
                 <p className="text-white/30 text-[8px] font-bold uppercase tracking-widest">EN | HI | KN | TA | TE</p>
               </div>
@@ -200,15 +229,15 @@ export default function ReportPage() {
                 <Textarea 
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="e.g. Smoke visible near Avalahalli..." 
-                  className="glass-panel border-white/10 text-white min-h-[120px] rounded-2xl md:rounded-3xl p-4 md:p-6 focus:border-primary/50 transition-colors text-sm"
+                  placeholder="e.g. Black smoke rising from the northern ridge of Avalahalli Forest..." 
+                  className="glass-panel border-white/10 text-white min-h-[120px] rounded-2xl md:rounded-3xl p-4 md:p-6 focus:border-primary/50 transition-colors text-sm placeholder:text-white/10"
                 />
               </div>
 
               <div className="space-y-4">
                 <Label className="text-white/40 font-bold uppercase tracking-[0.2em] text-[9px] md:text-[10px]">Urgency Level</Label>
                 <RadioGroup value={urgency} onValueChange={setUrgency} className="grid grid-cols-3 gap-2 md:gap-3">
-                  <UrgencyItem value="low" color="yellow" label="Smoke" />
+                  <UrgencyItem value="low" color="yellow" label="Smoke Only" />
                   <UrgencyItem value="medium" color="orange" label="Likely Fire" />
                   <UrgencyItem value="high" color="red" label="Active Fire" />
                 </RadioGroup>
@@ -216,7 +245,7 @@ export default function ReportPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
                 <div 
-                  onClick={() => fetchLocation()}
+                  onClick={() => fetchLocation(true)}
                   className={cn(
                     "glass-panel p-4 md:p-5 rounded-2xl md:rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all cursor-pointer",
                     location ? "border-primary/40 bg-primary/5" : ""
@@ -225,9 +254,11 @@ export default function ReportPage() {
                   <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform shrink-0">
                     {locating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Navigation className="w-5 h-5" />}
                   </div>
-                  <div className="min-w-0">
-                    <span className="text-[9px] text-white/40 font-bold uppercase block">Positioning</span>
-                    <span className="text-[10px] md:text-xs text-white font-bold truncate block">{location ? "LOCKED" : locating ? "SYNCING..." : "FETCH GPS"}</span>
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[9px] text-white/40 font-bold uppercase block tracking-widest">GPS Position</span>
+                    <span className={cn("text-[10px] md:text-xs font-bold truncate block tracking-tighter uppercase", location ? "text-primary" : "text-white")}>
+                      {location ? "LOCKED" : locating ? "SYNCING..." : "FETCH POSITION"}
+                    </span>
                   </div>
                 </div>
                 
@@ -245,9 +276,9 @@ export default function ReportPage() {
                         <Image src={photo} alt="Preview" fill className="object-cover" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <span className="text-[9px] text-primary font-bold uppercase block">Photo Proof</span>
-                        <button onClick={(e) => { e.stopPropagation(); setPhoto(null); }} className="text-[8px] text-white/40 hover:text-destructive flex items-center gap-1 mt-0.5">
-                          <X className="w-2 h-2" /> Remove
+                        <span className="text-[9px] text-primary font-bold uppercase block tracking-widest">Evidence</span>
+                        <button onClick={(e) => { e.stopPropagation(); setPhoto(null); }} className="text-[8px] text-white/40 hover:text-destructive flex items-center gap-1 mt-0.5 font-bold uppercase">
+                          <X className="w-2 h-2" /> Purge
                         </button>
                       </div>
                     </div>
@@ -256,18 +287,18 @@ export default function ReportPage() {
                       <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform shrink-0">
                         <Camera className="w-5 h-5" />
                       </div>
-                      <div>
-                        <span className="text-[9px] text-white/40 font-bold uppercase block">Photo Proof</span>
-                        <span className="text-[10px] md:text-xs text-white font-bold uppercase">Attach</span>
+                      <div className="flex-1">
+                        <span className="text-[9px] text-white/40 font-bold uppercase block tracking-widest">Visual Proof</span>
+                        <span className="text-[10px] md:text-xs text-white font-bold uppercase tracking-tighter">Attach Photo</span>
                       </div>
                     </>
                   )}
                 </div>
               </div>
 
-              <Button type="submit" disabled={isSubmitting || !description} className="w-full bg-primary h-14 rounded-2xl md:rounded-3xl font-bold text-lg hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group">
+              <Button type="submit" disabled={isSubmitting || !description} className="w-full bg-primary h-14 rounded-2xl md:rounded-3xl font-bold text-lg hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group uppercase tracking-widest">
                 {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <Send className="w-6 h-6 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />}
-                Report Incident
+                Initiate SITREP
               </Button>
             </form>
           </div>
@@ -275,35 +306,35 @@ export default function ReportPage() {
 
         <section className="space-y-10 md:space-y-16">
           <div className="space-y-6">
-            <h2 className="text-2xl md:text-3xl font-headline font-bold text-white tracking-tight">Mission Execution</h2>
+            <h2 className="text-2xl md:text-3xl font-headline font-bold text-white tracking-tight uppercase">Tactical Workflow</h2>
             <div className="grid gap-3 md:gap-4">
-              <StepCard num="01" title="Telemetry Lock" desc="Your report is instantly GPS-tagged and encrypted." />
-              <StepCard num="02" title="AI Validation" desc="Gemini classifies smoke type using vision-logic." />
-              <StepCard num="03" title="Tactical Routing" desc="Matched to the exact Forest Range Officer." />
+              <StepCard num="01" title="Telemetry Lock" desc="Your report is instantly GPS-tagged and synchronized with the NASA FIRMS grid." />
+              <StepCard num="02" title="AI Verification" desc="Gemini 2.5 Flash analyzes smoke density and risk levels in milliseconds." />
+              <StepCard num="03" title="Ranger Interdiction" desc="Intelligence is routed directly to the nearest Forest Range Officer SITREP board." />
             </div>
           </div>
 
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/40">Verified Local Intel</h3>
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/40">Verified Local Intelligence</h3>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                <span className="text-[9px] font-bold text-primary uppercase">Live Feed</span>
+                <span className="text-[9px] font-bold text-primary uppercase tracking-widest">Live Grid</span>
               </div>
             </div>
             <div className="space-y-4">
               {recentReports.length > 0 ? recentReports.map((report: any) => (
-                <div key={report.id} className="liquid-glass p-5 md:p-6 rounded-2xl md:rounded-3xl border-white/5 scan-line group">
+                <div key={report.id} className="liquid-glass p-5 md:p-6 rounded-2xl md:rounded-3xl border-white/5 scan-line group transition-all hover:bg-white/10">
                   <div className="flex justify-between items-start mb-3">
-                    <Badge className="bg-white/10 text-white/60 border-none text-[8px]">SOURCE: CITIZEN</Badge>
-                    <span className="text-[8px] text-white/20 font-bold uppercase">Recent</span>
+                    <Badge className="bg-white/10 text-white/60 border-none text-[8px] font-bold uppercase tracking-widest">Intel ID: {report.id.slice(0, 6)}</Badge>
+                    <span className="text-[8px] text-white/20 font-bold uppercase tracking-widest">Recent Transmission</span>
                   </div>
                   <p className="text-sm text-white/70 leading-relaxed italic group-hover:text-white transition-colors">"{report.description}"</p>
                 </div>
               )) : (
-                <div className="text-center py-20 opacity-20">
-                  <MapIcon className="w-12 h-12 mx-auto mb-4" />
-                  <p className="text-[10px] font-bold uppercase tracking-widest">Awaiting Grid Intel</p>
+                <div className="text-center py-20 opacity-20 flex flex-col items-center gap-4">
+                  <MapIcon className="w-12 h-12" />
+                  <p className="text-[10px] font-bold uppercase tracking-[0.5em]">Scanning Grid...</p>
                 </div>
               )}
             </div>
@@ -332,11 +363,11 @@ function UrgencyItem({ value, color, label }: { value: string; color: string; la
 
 function StepCard({ num, title, desc }: { num: string; title: string; desc: string }) {
   return (
-    <div className="glass-panel p-5 md:p-6 rounded-2xl md:rounded-3xl border-white/5 flex gap-4 md:gap-6 group hover:border-primary/20 transition-all">
+    <div className="glass-panel p-5 md:p-6 rounded-2xl md:rounded-3xl border-white/5 flex gap-4 md:gap-6 group hover:border-primary/20 transition-all cursor-default">
       <div className="text-xl md:text-2xl font-headline font-bold text-primary/20 group-hover:text-primary transition-colors shrink-0">{num}</div>
       <div className="space-y-1">
-        <h4 className="text-white font-bold text-sm md:text-base">{title}</h4>
-        <p className="text-white/40 text-[10px] md:text-xs leading-relaxed">{desc}</p>
+        <h4 className="text-white font-bold text-sm md:text-base tracking-tight">{title}</h4>
+        <p className="text-white/40 text-[10px] md:text-xs leading-relaxed font-medium">{desc}</p>
       </div>
     </div>
   );

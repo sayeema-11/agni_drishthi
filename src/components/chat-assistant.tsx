@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -50,13 +51,16 @@ export function ChatAssistant() {
   const fetchCurrentLocation = (): Promise<{lat: number, lng: number}> => {
     return new Promise((resolve) => {
       if (!navigator.geolocation) {
-        resolve({ lat: 30.0668, lng: 79.0193 }); // Default Uttarakhand
+        resolve({ lat: 30.0668, lng: 79.0193 }); 
         return;
       }
       navigator.geolocation.getCurrentPosition(
         (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        () => resolve({ lat: 30.0668, lng: 79.0193 }),
-        { enableHighAccuracy: true, timeout: 5000 }
+        (err) => {
+          console.warn("Chat Assistant GPS failed, using grid baseline.", err);
+          resolve({ lat: 30.0668, lng: 79.0193 });
+        },
+        { enableHighAccuracy: false, timeout: 5000 }
       );
     });
   };
@@ -133,13 +137,11 @@ export function ChatAssistant() {
 
       setMessages(prev => [...prev, assistantMsg]);
       
-      // Attempt audio playback
       if (assistantMsg.audio && audioRef.current) {
         audioRef.current.src = assistantMsg.audio;
-        audioRef.current.play().catch(err => console.warn("Audio playback delayed or blocked by user policy."));
+        audioRef.current.play().catch(err => console.warn("Audio playback delayed or blocked."));
       }
 
-      // Handle Redirection
       if (result.redirectTo) {
         let finalPath = result.redirectTo;
         if (result.locateZone && result.redirectTo === '/dashboard') {
@@ -152,7 +154,6 @@ export function ChatAssistant() {
         }, 1200);
       }
 
-      // Handle Auto-Reporting Intent
       if (result.intent === 'SUBMIT_REPORT' && result.reportDescription) {
         await executeReportAction(result.reportDescription, location.lat, location.lng);
       }
