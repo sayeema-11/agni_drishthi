@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -19,6 +20,7 @@ import { rangerFireRiskAnalysis } from '@/ai/flows/ranger-fire-risk-analysis';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/components/language-provider';
 import Fuse from 'fuse.js';
 
 const MapClient = dynamic(() => import('@/components/dashboard/map-client'), { 
@@ -28,6 +30,7 @@ const MapClient = dynamic(() => import('@/components/dashboard/map-client'), {
 
 export default function Dashboard() {
   const { toast } = useToast();
+  const { t } = useLanguage();
   const firestore = useFirestore();
   const searchParams = useSearchParams();
   
@@ -55,7 +58,8 @@ export default function Dashboard() {
     
     fetch('/api/firms-hotspots')
       .then(res => res.json())
-      .then(data => setHotspots(data.slice(0, 100)));
+      .then(data => setHotspots(data.slice(0, 100)))
+      .catch(e => console.error("Hotspot HUD Error:", e));
 
     return () => clearInterval(timer);
   }, []);
@@ -84,7 +88,7 @@ export default function Dashboard() {
       const data = await res.json();
       setZoneData(data);
     } catch (e) {
-      console.error("Intelligence Fetch Error:", e);
+      console.error("Intelligence Link Failure:", e);
     }
   };
 
@@ -114,7 +118,7 @@ export default function Dashboard() {
       });
       setAnalysis(result);
     } catch (e) {
-      toast({ variant: "destructive", title: "AI Error", description: "Tactical inference engine timed out." });
+      toast({ variant: "destructive", title: "AI Error", description: "Interdiction engine timed out." });
     } finally {
       setLoadingAnalysis(false);
     }
@@ -152,7 +156,7 @@ export default function Dashboard() {
               <Input 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Intelligence..." 
+                placeholder="Search Intelligence Nodes..." 
                 className="bg-transparent border-none rounded-full pl-8 h-7 text-[10px] focus:ring-0 transition-all w-full placeholder:text-white/10 text-white font-medium"
               />
               {searchQuery && (
@@ -187,7 +191,7 @@ export default function Dashboard() {
           <div className="flex-1 liquid-glass rounded-[1.5rem] p-3 pointer-events-auto flex flex-col shadow-2xl">
             <Tabs defaultValue="alerts" className="w-full flex-1 flex flex-col">
               <TabsList className="w-full grid grid-cols-2 bg-white/5 p-1 rounded-xl mb-3 h-8">
-                <TabsTrigger value="alerts" className="rounded-lg text-[8px] uppercase font-bold tracking-widest">Alerts</TabsTrigger>
+                <TabsTrigger value="alerts" className="rounded-lg text-[8px] uppercase font-bold tracking-widest">SITREPs</TabsTrigger>
                 <TabsTrigger value="zones" className="rounded-lg text-[8px] uppercase font-bold tracking-widest">Nodes</TabsTrigger>
               </TabsList>
 
@@ -206,9 +210,9 @@ export default function Dashboard() {
                         <h3 className="text-[10px] font-bold text-white line-clamp-1 uppercase tracking-tight">{c.description}</h3>
                       </div>
                     )) : (
-                      <div className="text-center py-20 opacity-10">
-                        <MapIcon className="w-8 h-8 mx-auto mb-3" />
-                        <p className="text-[8px] font-bold uppercase tracking-widest">Scanning Grid...</p>
+                      <div className="text-center py-20">
+                        <Loader2 className="w-6 h-6 mx-auto mb-3 text-primary animate-spin" />
+                        <p className="text-[8px] font-bold uppercase tracking-widest text-white/30">{t('grid.scanning')}</p>
                       </div>
                     )}
                   </div>
@@ -246,7 +250,7 @@ export default function Dashboard() {
         )}>
           <div className="flex-1 liquid-glass rounded-[2rem] pointer-events-auto flex flex-col shadow-2xl overflow-hidden">
             {selectedZone ? (
-              <div className="flex flex-col h-full space-y-4 p-5 md:p-6">
+              <div className="flex flex-col h-full space-y-4 p-6">
                 <header className="flex items-center justify-between">
                   <div className="space-y-1">
                     <Badge className="bg-primary/10 text-primary border-none text-[7px] px-3 py-0.5 font-bold tracking-widest rounded-full uppercase">Tactical Node</Badge>
@@ -271,13 +275,13 @@ export default function Dashboard() {
                         disabled={loadingAnalysis}
                       >
                         {loadingAnalysis ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
-                        Risk Engine Analysis
+                        Risk Interdiction Engine
                       </Button>
 
                       {analysis && (
                         <div className="bg-white/5 p-4 rounded-3xl border border-primary/10 space-y-4 animate-in zoom-in-95">
                           <div className="flex items-center justify-between">
-                            <span className="text-[8px] font-bold uppercase tracking-widest text-primary">Interdiction Plan</span>
+                            <span className="text-[8px] font-bold uppercase tracking-widest text-primary">Deployment Plan</span>
                             <Badge className={cn("text-white font-bold py-0.5 px-3 text-[7px] uppercase rounded-full", analysis.risk_score > 70 ? 'bg-destructive' : 'bg-accent')}>
                               {analysis.risk_level}
                             </Badge>
@@ -302,18 +306,18 @@ export default function Dashboard() {
                 ) : (
                   <div className="flex flex-col items-center justify-center flex-1 space-y-4 opacity-20">
                     <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                    <p className="text-[9px] text-white/50 uppercase tracking-[0.4em]">Syncing Intelligence...</p>
+                    <p className="text-[9px] text-white/50 uppercase tracking-[0.4em]">{t('grid.scanning')}</p>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-3 p-4 h-full opacity-40">
+              <div className="flex items-center gap-3 p-4 h-full">
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                   <Sparkles className="w-4 h-4 text-primary animate-pulse" />
                 </div>
                 <div>
-                  <h3 className="text-[8px] font-bold text-white uppercase tracking-widest">Link Standby</h3>
-                  <p className="text-[7px] text-white/40 uppercase">Select Tactical Node</p>
+                  <h3 className="text-[8px] font-bold text-white uppercase tracking-widest">{t('grid.sync')}</h3>
+                  <p className="text-[7px] text-white/40 uppercase">Node Standby</p>
                 </div>
               </div>
             )}

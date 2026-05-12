@@ -5,25 +5,28 @@ import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/navbar';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Radio, Shield, TrendingUp, Clock, Image as ImageIcon } from 'lucide-react';
+import { MapPin, Radio, Shield, TrendingUp, Clock, Image as ImageIcon, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import Image from 'next/image';
+import { useLanguage } from '@/components/language-provider';
 
 export default function AlertsPage() {
+  const { t } = useLanguage();
   const firestore = useFirestore();
   const [hotspots, setHotspots] = useState<any[]>([]);
 
   const complaintsQuery = useMemoFirebase(() => 
     query(collection(firestore, 'complaints'), orderBy('created_at', 'desc')),
   [firestore]);
-  const { data: complaints } = useCollection(complaintsQuery);
+  const { data: complaints, loading } = useCollection(complaintsQuery);
 
   useEffect(() => {
     fetch('/api/firms-hotspots')
       .then(res => res.json())
-      .then(data => setHotspots(data.slice(0, 20).map((h: any) => ({ ...h, type: 'SATELLITE' }))));
+      .then(data => setHotspots(data.slice(0, 20).map((h: any) => ({ ...h, type: 'SATELLITE' }))))
+      .catch(e => console.error("Hotspot Sync Error:", e));
   }, []);
 
   const citizenAlerts = complaints.map(doc => ({ ...doc, type: 'CITIZEN' }));
@@ -43,9 +46,9 @@ export default function AlertsPage() {
             <h1 className="text-5xl font-headline font-bold text-white uppercase tracking-tighter">Live Intelligence Feed</h1>
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-2 text-primary animate-pulse text-xs font-bold uppercase tracking-widest">
-                <span className="w-2 h-2 rounded-full bg-primary" /> NASA FIRMS & CITIZEN SYNC
+                <span className="w-2 h-2 rounded-full bg-primary" /> {t('grid.sync')}
               </span>
-              <span className="text-white/30 text-[10px] font-bold uppercase tracking-[0.3em]">Verified real-time thermal anomalies</span>
+              <span className="text-white/30 text-[10px] font-bold uppercase tracking-[0.3em]">NASA FIRMS & SITREP SYNCHRONIZATION</span>
             </div>
           </div>
         </header>
@@ -54,9 +57,12 @@ export default function AlertsPage() {
           {combinedAlerts.length > 0 ? combinedAlerts.map((alert: any, idx) => (
             <AlertCard key={alert.id || `hotspot-${idx}`} alert={alert} />
           )) : (
-            <div className="py-20 text-center opacity-20">
-              <Radio className="w-16 h-16 mx-auto mb-4 animate-pulse" />
-              <p className="font-bold uppercase tracking-[0.5em]">Scanning Grid...</p>
+            <div className="py-24 text-center">
+              <div className="relative w-20 h-20 mx-auto mb-6">
+                <Radio className="w-full h-full text-primary animate-pulse" />
+                <Sparkles className="absolute top-0 right-0 w-6 h-6 text-primary animate-bounce" />
+              </div>
+              <p className="font-bold uppercase tracking-[0.5em] text-white/30 text-xs">{t('grid.scanning')}</p>
             </div>
           )}
         </div>
@@ -104,25 +110,25 @@ function AlertCard({ alert }: { alert: any }) {
               {isSatellite ? <Radio className="w-3 h-3 mr-2" /> : <Shield className="w-3 h-3 mr-2" />}
               {alert.type}
             </Badge>
-            <span className="text-[10px] text-white/40 font-bold uppercase tracking-[0.2em]">Source: {isSatellite ? "NASA VIIRS" : "Ground Unit"}</span>
+            <span className="text-[10px] text-white/40 font-bold uppercase tracking-[0.2em]">Link Source: {isSatellite ? "NASA VIIRS-C2" : "CITIZEN SITREP"}</span>
           </div>
           <span className="text-[10px] text-white/40 font-bold flex items-center gap-2 uppercase tracking-widest">
-            <Clock className="w-3 h-3" /> Real-time
+            <Clock className="w-3 h-3 text-primary animate-pulse" /> Live Telemetry
           </span>
         </div>
 
         <div className="flex gap-6">
           {!isSatellite && alert.photo_url && (
             <div className="w-24 h-24 rounded-2xl overflow-hidden shrink-0 border border-white/10 hidden sm:block">
-              <Image src={alert.photo_url} alt="Incident" width={96} height={96} className="object-cover h-full w-full" />
+              <Image src={alert.photo_url} alt="Evidence" width={96} height={96} className="object-cover h-full w-full" />
             </div>
           )}
           <div className="flex-1">
             <h3 className="text-2xl font-headline font-bold text-white mb-2 leading-tight uppercase tracking-tight">
-              {isSatellite ? `Thermal Hotspot detected at Grid [${alert.lat}, ${alert.lng}]` : alert.description}
+              {isSatellite ? `Hotspot detected at Node [${alert.lat.toFixed(2)}, ${alert.lng.toFixed(2)}]` : alert.description}
             </h3>
             <div className="flex items-center gap-6 text-white/60 text-[10px] font-bold uppercase tracking-widest">
-              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" /> {isSatellite ? "Southern Asia Region" : "Reported Zone"}</span>
+              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" /> {isSatellite ? "Indian Region Grid" : "Reported Forest Node"}</span>
               <span className="flex items-center gap-2"><TrendingUp className="w-4 h-4 text-primary" /> FRP: {isSatellite ? alert.frp : '0.0'} MW</span>
             </div>
           </div>
@@ -131,7 +137,7 @@ function AlertCard({ alert }: { alert: any }) {
 
       <div className="w-full md:w-48 flex items-center">
         <Button variant="outline" className="w-full bg-white/5 border-white/10 text-white font-bold h-12 rounded-xl uppercase tracking-widest text-[10px]" asChild>
-          <Link href="/dashboard">Tactical Map</Link>
+          <Link href="/dashboard">Tactical HUD</Link>
         </Button>
       </div>
     </div>

@@ -39,24 +39,20 @@ export default function ReportPage() {
   [firestore]);
   const { data: recentReports } = useCollection(recentReportsQuery);
 
-  /**
-   * Stabilized location fetcher using functional state updates to avoid dependency cycles.
-   */
-  const fetchLocation = useCallback(async (force = false) => {
+  const fetchLocation = useCallback(async () => {
+    if (locating) return;
     setLocating(true);
     
     const options = {
       enableHighAccuracy: true,
-      timeout: 15000,
+      timeout: 10000,
       maximumAge: 0
     };
 
-    return new Promise<{lat: number, lng: number}>((resolve) => {
+    return new Promise<{lat: number, lng: number} | null>((resolve) => {
       if (!navigator.geolocation) {
         setLocating(false);
-        const fallback = { lat: 30.0668, lng: 79.0193 };
-        setLocation(fallback);
-        resolve(fallback);
+        resolve(null);
         return;
       }
 
@@ -68,7 +64,7 @@ export default function ReportPage() {
           resolve(coords);
         },
         (err) => {
-          console.warn("GPS precision failed, trying low-power mode...", err);
+          console.warn("GPS precision failed, trying fallback...", err);
           navigator.geolocation.getCurrentPosition(
             (pos) => {
               const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
@@ -78,9 +74,7 @@ export default function ReportPage() {
             },
             () => {
               setLocating(false);
-              const fallback = { lat: 30.0668, lng: 79.0193 };
-              setLocation(fallback);
-              resolve(fallback);
+              resolve(null);
             },
             { enableHighAccuracy: false, timeout: 5000 }
           );
@@ -88,11 +82,11 @@ export default function ReportPage() {
         options
       );
     });
-  }, []);
+  }, [locating]);
 
   useEffect(() => {
     fetchLocation();
-  }, [fetchLocation]);
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -100,7 +94,7 @@ export default function ReportPage() {
       const reader = new FileReader();
       reader.onloadend = () => {
         setPhoto(reader.result as string);
-        toast({ title: "Photo Captured", description: "Image attached to report." });
+        toast({ title: "Evidence Locked", description: "Image attached to SITREP." });
       };
       reader.readAsDataURL(file);
     }
@@ -108,7 +102,7 @@ export default function ReportPage() {
 
   const toggleVoice = () => {
     if (!('webkitSpeechRecognition' in window)) {
-      toast({ variant: "destructive", title: "Voice Error", description: "Browser does not support voice link." });
+      toast({ variant: "destructive", title: "Voice Error", description: "Browser link failed." });
       return;
     }
     if (isListening) {
@@ -123,7 +117,7 @@ export default function ReportPage() {
     recognition.onend = () => setIsListening(false);
     recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;
-      setDescription(prev => prev + " " + transcript);
+      setDescription(prev => prev + (prev ? " " : "") + transcript);
     };
     recognition.start();
   };
@@ -133,19 +127,19 @@ export default function ReportPage() {
     setPhoto(null);
     setUrgency("medium");
     setSubmitted(false);
-    fetchLocation(true);
+    fetchLocation();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!description) {
-      toast({ variant: "destructive", title: "Input Required", description: "Please provide incident details." });
+      toast({ variant: "destructive", title: "Input Required", description: "Provide details." });
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const currentLoc = location || await fetchLocation();
+      const currentLoc = location || { lat: 30.0668, lng: 79.0193 };
 
       const aiResult = await classifyCitizenReport({ 
         description, 
@@ -175,10 +169,9 @@ export default function ReportPage() {
         });
 
       setSubmitted(true);
-      toast({ title: "Grid Updated", description: "Report successfully routed to Forest Rangers." });
+      toast({ title: "Link Synchronized", description: "Ground intelligence routed to Command." });
     } catch (e) {
-      console.error(e);
-      toast({ variant: "destructive", title: "Transmission Error", description: "Failed to sync with intelligence grid." });
+      toast({ variant: "destructive", title: "Sync Failure", description: "Grid interference detected." });
     } finally {
       setIsSubmitting(false);
     }
@@ -188,88 +181,88 @@ export default function ReportPage() {
     return (
       <div className="min-h-screen bg-[#0a0f0a] flex items-center justify-center p-6">
         <Navbar />
-        <div className="max-w-2xl w-full liquid-glass p-8 md:p-12 text-center space-y-8 rounded-[2.5rem] md:rounded-[3rem] animate-in zoom-in-95 duration-700">
-          <div className="w-20 h-20 md:w-24 md:h-24 bg-primary/20 rounded-full flex items-center justify-center mx-auto border-4 border-primary animate-bounce">
-            <CheckCircle2 className="w-10 h-10 md:w-12 md:h-12 text-primary" />
+        <div className="max-w-2xl w-full liquid-glass p-12 text-center space-y-8 rounded-[3rem] animate-in zoom-in-95 duration-700">
+          <div className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center mx-auto border-4 border-primary animate-bounce">
+            <CheckCircle2 className="w-12 h-12 text-primary" />
           </div>
           <div className="space-y-4">
-            <h1 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tighter uppercase">{t('report.success_title')}</h1>
-            <p className="text-white/60 text-base md:text-lg leading-relaxed">{t('report.success_desc')}</p>
+            <h1 className="text-5xl font-headline font-bold text-white tracking-tighter uppercase">{t('report.success_title')}</h1>
+            <p className="text-white/60 text-lg leading-relaxed">{t('report.success_desc')}</p>
           </div>
-          <Button onClick={resetForm} className="bg-primary w-full md:w-auto px-12 h-14 rounded-2xl font-bold uppercase tracking-widest shadow-2xl">New Report</Button>
+          <Button onClick={resetForm} className="bg-primary px-12 h-14 rounded-2xl font-bold uppercase tracking-widest shadow-2xl">New Transmission</Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen pt-24 md:pt-28 px-4 md:px-6 pb-20 bg-[#0a0f0a]">
+    <div className="min-h-screen pt-28 px-6 pb-20 bg-[#0a0f0a]">
       <Navbar />
       
-      <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-10 md:gap-16">
-        <section className="space-y-8 md:space-y-12">
+      <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16">
+        <section className="space-y-12">
           <div className="space-y-4">
-            <Badge className="bg-primary/20 text-primary border-none text-[10px] tracking-widest px-4 py-1 font-bold uppercase tracking-tight">Citizen Front-Line</Badge>
-            <h1 className="text-5xl md:text-7xl font-headline font-bold text-white tracking-tighter leading-none uppercase">{t('report.heading')}</h1>
-            <p className="text-white/50 text-lg md:text-xl font-light">{t('report.subheading')}</p>
+            <Badge className="bg-primary/20 text-primary border-none text-[10px] tracking-widest px-4 py-1 font-bold uppercase">Field Intelligence</Badge>
+            <h1 className="text-7xl font-headline font-bold text-white tracking-tighter leading-none uppercase">{t('report.heading')}</h1>
+            <p className="text-white/50 text-xl font-light">{t('report.subheading')}</p>
           </div>
 
-          <div className="liquid-glass p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] border-white/5 space-y-8 md:space-y-12 relative overflow-hidden shadow-2xl">
+          <div className="liquid-glass p-10 rounded-[3rem] border-white/5 space-y-12 relative overflow-hidden shadow-2xl">
             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[100px] -mr-32 -mt-32" />
             
             <div className="flex flex-col items-center gap-6">
               <button 
                 onClick={toggleVoice}
                 className={cn(
-                  "w-24 h-24 md:w-32 md:h-32 rounded-full flex items-center justify-center transition-all duration-700 shadow-[0_0_40px_rgba(255,92,26,0.3)] hover:scale-105",
+                  "w-32 h-32 rounded-full flex items-center justify-center transition-all duration-700 shadow-[0_0_40px_rgba(255,92,26,0.3)] hover:scale-105",
                   isListening ? 'bg-destructive animate-pulse ring-8 ring-destructive/20' : 'bg-primary'
                 )}
               >
-                <Mic className="w-10 h-10 md:w-12 md:h-12 text-white" />
+                <Mic className="w-12 h-12 text-white" />
               </button>
               <div className="text-center space-y-2">
                 <span className={cn("text-[10px] font-bold uppercase tracking-[0.3em]", isListening ? 'text-destructive' : 'text-primary')}>
-                  {isListening ? "🔴 Recording SITREP..." : "Tap to Speak"}
+                  {isListening ? "SYNCING VOICE..." : "INITIATE AUDIO LINK"}
                 </span>
                 <p className="text-white/30 text-[8px] font-bold uppercase tracking-widest">EN | HI | KN</p>
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6 md:space-y-8 relative z-10">
+            <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
               <div className="space-y-3">
-                <Label className="text-white/40 font-bold uppercase tracking-[0.2em] text-[9px] md:text-[10px]">{t('report.description_label')}</Label>
+                <Label className="text-white/40 font-bold uppercase tracking-[0.2em] text-[10px]">{t('report.description_label')}</Label>
                 <Textarea 
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="e.g. Black smoke rising from the northern ridge..." 
-                  className="glass-panel border-white/10 text-white min-h-[120px] rounded-2xl md:rounded-3xl p-4 md:p-6 focus:border-primary/50 transition-colors text-sm placeholder:text-white/10"
+                  placeholder="Analyze smoke density or visual fire nodes..." 
+                  className="glass-panel border-white/10 text-white min-h-[120px] rounded-3xl p-6 focus:border-primary/50 transition-colors text-sm"
                 />
               </div>
 
               <div className="space-y-4">
-                <Label className="text-white/40 font-bold uppercase tracking-[0.2em] text-[9px] md:text-[10px]">{t('report.urgency_label')}</Label>
-                <RadioGroup value={urgency} onValueChange={setUrgency} className="grid grid-cols-3 gap-2 md:gap-3">
+                <Label className="text-white/40 font-bold uppercase tracking-[0.2em] text-[10px]">{t('report.urgency_label')}</Label>
+                <RadioGroup value={urgency} onValueChange={setUrgency} className="grid grid-cols-3 gap-3">
                   <UrgencyItem value="low" color="yellow" label={t('report.urgency_low')} />
                   <UrgencyItem value="medium" color="orange" label={t('report.urgency_medium')} />
                   <UrgencyItem value="high" color="red" label={t('report.urgency_high')} />
                 </RadioGroup>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+              <div className="grid grid-cols-2 gap-4">
                 <div 
-                  onClick={() => fetchLocation(true)}
+                  onClick={() => fetchLocation()}
                   className={cn(
-                    "glass-panel p-4 md:p-5 rounded-2xl md:rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all cursor-pointer min-h-[80px]",
+                    "glass-panel p-5 rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all cursor-pointer min-h-[80px]",
                     location ? "border-primary/40 bg-primary/5" : ""
                   )}
                 >
                   <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform shrink-0">
                     {locating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Navigation className="w-5 h-5" />}
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="flex-1 min-w-0">
                     <span className="text-[9px] text-white/40 font-bold uppercase block tracking-widest">{t('report.gps_label')}</span>
-                    <span className={cn("text-[10px] md:text-xs font-bold truncate block tracking-tighter uppercase", location ? "text-primary" : "text-white")}>
-                      {location ? "LOCKED" : locating ? "SYNCING..." : "FETCH POSITION"}
+                    <span className={cn("text-xs font-bold truncate block tracking-tighter uppercase", location ? "text-primary" : "text-white")}>
+                      {location ? t('report.gps_locked') : locating ? "SYNCING..." : "FETCH POSITION"}
                     </span>
                   </div>
                 </div>
@@ -277,7 +270,7 @@ export default function ReportPage() {
                 <div 
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
-                    "glass-panel p-4 md:p-5 rounded-2xl md:rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all cursor-pointer relative overflow-hidden min-h-[80px]",
+                    "glass-panel p-5 rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all cursor-pointer relative min-h-[80px]",
                     photo && "border-primary/40 bg-primary/5"
                   )}
                 >
@@ -301,14 +294,14 @@ export default function ReportPage() {
                       </div>
                       <div className="flex-1">
                         <span className="text-[9px] text-white/40 font-bold uppercase block tracking-widest">{t('report.photo_label')}</span>
-                        <span className="text-[10px] md:text-xs text-white font-bold uppercase tracking-tighter">Attach Photo</span>
+                        <span className="text-xs text-white font-bold uppercase tracking-tighter">Attach Photo</span>
                       </div>
                     </>
                   )}
                 </div>
               </div>
 
-              <Button type="submit" disabled={isSubmitting || !description} className="w-full bg-primary h-14 rounded-2xl md:rounded-3xl font-bold text-lg hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group uppercase tracking-widest">
+              <Button type="submit" disabled={isSubmitting || !description} className="w-full bg-primary h-14 rounded-3xl font-bold text-lg hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group uppercase tracking-widest">
                 {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <Send className="w-6 h-6 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />}
                 {t('report.submit')}
               </Button>
@@ -316,30 +309,30 @@ export default function ReportPage() {
           </div>
         </section>
 
-        <section className="space-y-10 md:space-y-16">
+        <section className="space-y-16">
           <div className="space-y-6">
-            <h2 className="text-2xl md:text-3xl font-headline font-bold text-white tracking-tight uppercase">Tactical Workflow</h2>
-            <div className="grid gap-3 md:gap-4">
-              <StepCard num="01" title="Telemetry Lock" desc="Your report is instantly GPS-tagged and synchronized with the NASA FIRMS grid." />
-              <StepCard num="02" title="AI Verification" desc="Gemini analyses smoke density and risk levels in milliseconds." />
-              <StepCard num="03" title="Ranger Interdiction" desc="Intelligence is routed directly to the nearest Forest Range Officer SITREP board." />
+            <h2 className="text-3xl font-headline font-bold text-white tracking-tight uppercase">Tactical Feed</h2>
+            <div className="grid gap-4">
+              <StepCard num="01" title="Satellite Sync" desc="Ground intel is verified against live NASA FIRMS thermal telemetry." />
+              <StepCard num="02" title="AI Classification" desc="Gemini classifies smoke density and proximity to biodiversity zones." />
+              <StepCard num="03" title="Ranger Alerts" desc="Verified reports are pushed directly to Range Officer SITREP HUDs." />
             </div>
           </div>
 
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/40">Verified Local Intelligence</h3>
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/40">Local Intel Subscriptions</h3>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                <span className="text-[9px] font-bold text-primary uppercase tracking-widest">Live Grid</span>
+                <span className="text-[9px] font-bold text-primary uppercase tracking-widest">{t('grid.sync')}</span>
               </div>
             </div>
             <div className="space-y-4">
               {recentReports.length > 0 ? recentReports.map((report: any) => (
-                <div key={report.id} className="liquid-glass p-5 md:p-6 rounded-2xl md:rounded-3xl border-white/5 scan-line group transition-all hover:bg-white/10">
+                <div key={report.id} className="liquid-glass p-6 rounded-3xl border-white/5 scan-line group transition-all hover:bg-white/10">
                   <div className="flex justify-between items-start mb-3">
-                    <Badge className="bg-white/10 text-white/60 border-none text-[8px] font-bold uppercase tracking-widest">Intel ID: {report.id.slice(0, 6)}</Badge>
-                    <span className="text-[8px] text-white/20 font-bold uppercase tracking-widest">Recent Transmission</span>
+                    <Badge className="bg-white/10 text-white/60 border-none text-[8px] font-bold uppercase tracking-widest">Node: {report.id.slice(0, 6)}</Badge>
+                    <span className="text-[8px] text-white/20 font-bold uppercase tracking-widest">Real-Time Sync</span>
                   </div>
                   <div className="flex gap-4">
                     {report.photo_url && (
@@ -352,8 +345,8 @@ export default function ReportPage() {
                 </div>
               )) : (
                 <div className="text-center py-20 opacity-20 flex flex-col items-center gap-4">
-                  <MapIcon className="w-12 h-12" />
-                  <p className="text-[10px] font-bold uppercase tracking-[0.5em]">Scanning Grid...</p>
+                  <MapIcon className="w-12 h-12 animate-pulse text-primary" />
+                  <p className="text-[10px] font-bold uppercase tracking-[0.5em]">{t('grid.scanning')}</p>
                 </div>
               )}
             </div>
@@ -373,7 +366,7 @@ function UrgencyItem({ value, color, label }: { value: string; color: string; la
   return (
     <div className="relative">
       <RadioGroupItem value={value} id={value} className="sr-only peer" />
-      <Label htmlFor={value} className={cn("flex flex-col items-center justify-center h-16 md:h-20 rounded-xl md:rounded-2xl border-2 cursor-pointer transition-all hover:bg-white/5 font-bold uppercase text-[7px] md:text-[8px] tracking-tighter text-center px-1 leading-tight", colors[color])}>
+      <Label htmlFor={value} className={cn("flex flex-col items-center justify-center h-20 rounded-2xl border-2 cursor-pointer transition-all hover:bg-white/5 font-bold uppercase text-[8px] tracking-tighter text-center px-1 leading-tight", colors[color])}>
         {label}
       </Label>
     </div>
@@ -382,11 +375,11 @@ function UrgencyItem({ value, color, label }: { value: string; color: string; la
 
 function StepCard({ num, title, desc }: { num: string; title: string; desc: string }) {
   return (
-    <div className="glass-panel p-5 md:p-6 rounded-2xl md:rounded-3xl border-white/5 flex gap-4 md:gap-6 group hover:border-primary/20 transition-all cursor-default">
-      <div className="text-xl md:text-2xl font-headline font-bold text-primary/20 group-hover:text-primary transition-colors shrink-0">{num}</div>
+    <div className="glass-panel p-6 rounded-3xl border-white/5 flex gap-6 group hover:border-primary/20 transition-all cursor-default">
+      <div className="text-2xl font-headline font-bold text-primary/20 group-hover:text-primary transition-colors shrink-0">{num}</div>
       <div className="space-y-1">
-        <h4 className="text-white font-bold text-sm md:text-base tracking-tight">{title}</h4>
-        <p className="text-white/40 text-[10px] md:text-xs leading-relaxed font-medium">{desc}</p>
+        <h4 className="text-white font-bold text-base tracking-tight">{title}</h4>
+        <p className="text-white/40 text-xs leading-relaxed font-medium">{desc}</p>
       </div>
     </div>
   );
