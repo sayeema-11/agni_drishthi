@@ -13,13 +13,19 @@ export function initializeFirebase(): {
   firestore: Firestore;
   auth: Auth;
 } {
-  // Ensure we don't crash if the config is missing during server-side build phases
-  const hasConfig = !!firebaseConfig.apiKey && !!firebaseConfig.projectId;
+  // Validate presence of critical config before service initialization
+  const isValidConfig = !!(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.projectId !== "mock-project");
   
   const firebaseApp = getApps().length > 0 
     ? getApp() 
-    : initializeApp(hasConfig ? firebaseConfig : { ...firebaseConfig, apiKey: "placeholder-to-prevent-crash" });
+    : initializeApp(isValidConfig ? firebaseConfig : { 
+        ...firebaseConfig, 
+        apiKey: "placeholder", 
+        projectId: "placeholder-project" 
+      });
     
+  // We initialize these but they will throw identifiable errors if used without proper config
+  // The error listener will catch these and surface them contextually
   const firestore = getFirestore(firebaseApp);
   const auth = getAuth(firebaseApp);
 
