@@ -5,10 +5,11 @@ import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/navbar';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Radio, Shield, TrendingUp, Clock } from 'lucide-react';
+import { MapPin, Radio, Shield, TrendingUp, Clock, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import Image from 'next/image';
 
 export default function AlertsPage() {
   const firestore = useFirestore();
@@ -27,7 +28,6 @@ export default function AlertsPage() {
 
   const citizenAlerts = complaints.map(doc => ({ ...doc, type: 'CITIZEN' }));
   const combinedAlerts = [...citizenAlerts, ...hotspots].sort((a, b) => {
-    // Sort by timestamp if available, else push to bottom
     const timeA = a.created_at?.seconds || 0;
     const timeB = b.created_at?.seconds || 0;
     return timeB - timeA;
@@ -68,9 +68,6 @@ export default function AlertsPage() {
 function AlertCard({ alert }: { alert: any }) {
   const isSatellite = alert.type === 'SATELLITE';
   
-  // Real-time confidence logic: 
-  // For citizens: uses the AI classification confidence
-  // For satellites: derived from FRP (Fire Radiative Power) normalized to 100
   const confidence = isSatellite 
     ? Math.min(99, Math.round(80 + (alert.frp || 0) / 10))
     : alert.ai_classification?.confidence || 85;
@@ -114,13 +111,20 @@ function AlertCard({ alert }: { alert: any }) {
           </span>
         </div>
 
-        <div>
-          <h3 className="text-2xl font-headline font-bold text-white mb-2 leading-tight uppercase tracking-tight">
-            {isSatellite ? `Thermal Hotspot detected at Grid [${alert.lat}, ${alert.lng}]` : alert.description}
-          </h3>
-          <div className="flex items-center gap-6 text-white/60 text-[10px] font-bold uppercase tracking-widest">
-            <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" /> {isSatellite ? "Southern Asia Region" : "Reported Zone"}</span>
-            <span className="flex items-center gap-2"><TrendingUp className="w-4 h-4 text-primary" /> FRP: {isSatellite ? alert.frp : '0.0'} MW</span>
+        <div className="flex gap-6">
+          {!isSatellite && alert.photo_url && (
+            <div className="w-24 h-24 rounded-2xl overflow-hidden shrink-0 border border-white/10 hidden sm:block">
+              <Image src={alert.photo_url} alt="Incident" width={96} height={96} className="object-cover h-full w-full" />
+            </div>
+          )}
+          <div className="flex-1">
+            <h3 className="text-2xl font-headline font-bold text-white mb-2 leading-tight uppercase tracking-tight">
+              {isSatellite ? `Thermal Hotspot detected at Grid [${alert.lat}, ${alert.lng}]` : alert.description}
+            </h3>
+            <div className="flex items-center gap-6 text-white/60 text-[10px] font-bold uppercase tracking-widest">
+              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" /> {isSatellite ? "Southern Asia Region" : "Reported Zone"}</span>
+              <span className="flex items-center gap-2"><TrendingUp className="w-4 h-4 text-primary" /> FRP: {isSatellite ? alert.frp : '0.0'} MW</span>
+            </div>
           </div>
         </div>
       </div>

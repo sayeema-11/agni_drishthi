@@ -38,7 +38,7 @@ export default function ReportPage() {
   const { data: recentReports } = useCollection(recentReportsQuery);
 
   const fetchLocation = useCallback(async (force = false) => {
-    if (locating) return;
+    if (locating && !force) return;
     setLocating(true);
     
     const options = {
@@ -65,7 +65,6 @@ export default function ReportPage() {
         },
         (err) => {
           console.warn("GPS precision failed, trying low-power mode...", err);
-          // Try again with low accuracy if high accuracy fails
           navigator.geolocation.getCurrentPosition(
             (pos) => {
               const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
@@ -122,6 +121,14 @@ export default function ReportPage() {
       setDescription(prev => prev + " " + transcript);
     };
     recognition.start();
+  };
+
+  const resetForm = () => {
+    setDescription("");
+    setPhoto(null);
+    setUrgency("medium");
+    setSubmitted(false);
+    fetchLocation(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -184,7 +191,7 @@ export default function ReportPage() {
             <h1 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tighter">जंगल रक्षित!</h1>
             <p className="text-white/60 text-base md:text-lg leading-relaxed">Your GPS-tagged information has been verified by AGNI-DRISHTI AI and routed to the nearest Forest Range Officer.</p>
           </div>
-          <Button onClick={() => setSubmitted(false)} className="bg-primary w-full md:w-auto px-12 h-14 rounded-2xl font-bold uppercase tracking-widest shadow-2xl">New Report</Button>
+          <Button onClick={resetForm} className="bg-primary w-full md:w-auto px-12 h-14 rounded-2xl font-bold uppercase tracking-widest shadow-2xl">New Report</Button>
         </div>
       </div>
     );
@@ -329,7 +336,14 @@ export default function ReportPage() {
                     <Badge className="bg-white/10 text-white/60 border-none text-[8px] font-bold uppercase tracking-widest">Intel ID: {report.id.slice(0, 6)}</Badge>
                     <span className="text-[8px] text-white/20 font-bold uppercase tracking-widest">Recent Transmission</span>
                   </div>
-                  <p className="text-sm text-white/70 leading-relaxed italic group-hover:text-white transition-colors">"{report.description}"</p>
+                  <div className="flex gap-4">
+                    {report.photo_url && (
+                      <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-white/10">
+                        <Image src={report.photo_url} alt="Evidence" width={48} height={48} className="object-cover h-full w-full" />
+                      </div>
+                    )}
+                    <p className="text-sm text-white/70 leading-relaxed italic group-hover:text-white transition-colors flex-1">"{report.description}"</p>
+                  </div>
                 </div>
               )) : (
                 <div className="text-center py-20 opacity-20 flex flex-col items-center gap-4">
