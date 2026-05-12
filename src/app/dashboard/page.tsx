@@ -55,7 +55,13 @@ export default function Dashboard() {
     // Proactive grid synchronization
     fetch('/api/zones').catch(err => console.error("Grid Sync Error:", err));
     
-    const timer = setInterval(() => setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })), 1000);
+    // Stable tactical clock
+    const updateTime = () => {
+      const now = new Date();
+      setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }));
+    };
+    updateTime();
+    const timer = setInterval(updateTime, 10000);
     
     fetch('/api/firms-hotspots')
       .then(res => res.json())
@@ -97,9 +103,18 @@ export default function Dashboard() {
   };
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    
     if (filteredZones.length > 0) {
       handleZoneSelect(filteredZones[0]);
+    } else if (searchQuery.length >= 2) {
+      toast({
+        title: "Grid Search",
+        description: "No specific forest node matched your query.",
+      });
     }
   };
 
@@ -150,8 +165,8 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Top Tactical HUD Bar */}
-        <div className="absolute top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
+        {/* Top Tactical HUD Bar - Explicitly interactive */}
+        <div className="absolute top-4 left-0 right-0 z-[60] flex justify-center px-4 pointer-events-none">
           <div className="liquid-glass h-12 rounded-full px-4 md:px-6 flex items-center gap-3 md:gap-4 shadow-2xl max-w-xl w-full pointer-events-auto border-primary/20 bg-black/40 backdrop-blur-2xl">
             <div className="flex items-center gap-2 shrink-0">
               <span className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest">
@@ -159,7 +174,7 @@ export default function Dashboard() {
               </span>
             </div>
 
-            <form onSubmit={handleSearchSubmit} className="flex-1 relative group flex items-center gap-2">
+            <form onSubmit={handleSearchSubmit} className="flex-1 relative group flex items-center gap-2 pointer-events-auto">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
                 <Input 
@@ -173,19 +188,19 @@ export default function Dashboard() {
               <Button 
                 type="submit" 
                 size="sm" 
-                className="h-7 px-3 bg-primary/20 text-primary hover:bg-primary hover:text-white rounded-full text-[9px] font-bold uppercase tracking-widest border border-primary/30 transition-all shrink-0"
+                className="h-7 px-3 bg-primary/20 text-primary hover:bg-primary hover:text-white rounded-full text-[9px] font-bold uppercase tracking-widest border border-primary/30 transition-all shrink-0 active:scale-95"
               >
                 Execute
               </Button>
               
-              {/* Search Results Dropdown */}
+              {/* Search Results Dropdown - High Z-index and explicit events */}
               {searchQuery.length >= 2 && (
                 <div className="absolute top-full left-0 right-0 mt-3 liquid-glass rounded-2xl overflow-hidden shadow-2xl z-[80] border border-white/10 pointer-events-auto animate-in slide-in-from-top-2">
                   <ScrollArea className="max-h-64">
                     {filteredZones.length > 0 ? filteredZones.map((z: any) => (
                       <div 
                         key={z.id} 
-                        className="p-4 hover:bg-white/10 cursor-pointer border-b border-white/5 last:border-0 transition-colors flex flex-col gap-0.5" 
+                        className="p-4 hover:bg-white/10 cursor-pointer border-b border-white/5 last:border-0 transition-colors flex flex-col gap-0.5 pointer-events-auto" 
                         onClick={() => handleZoneSelect(z)}
                       >
                         <p className="text-white text-[11px] font-bold uppercase tracking-tight">{z.name}</p>
@@ -211,8 +226,11 @@ export default function Dashboard() {
             <Button 
               variant="ghost" 
               size="icon" 
-              className="md:hidden h-8 w-8 text-white/40 hover:text-white transition-transform active:scale-90"
-              onClick={() => setShowLeftSidebar(!showLeftSidebar)}
+              className="md:hidden h-8 w-8 text-white/40 hover:text-white transition-transform active:scale-90 pointer-events-auto"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowLeftSidebar(!showLeftSidebar);
+              }}
             >
               {showLeftSidebar ? <X className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
             </Button>
