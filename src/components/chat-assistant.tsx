@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -27,11 +26,13 @@ export function ChatAssistant() {
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
+  
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [isThinking, setIsThinking] = useState(false);
   const [isExecuting, setIsExecuting] = useState(false);
+  
   const scrollRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -49,7 +50,7 @@ export function ChatAssistant() {
   const fetchCurrentLocation = (): Promise<{lat: number, lng: number}> => {
     return new Promise((resolve) => {
       if (!navigator.geolocation) {
-        resolve({ lat: 30.0668, lng: 79.0193 }); 
+        resolve({ lat: 30.0668, lng: 79.0193 }); // Default Uttarakhand
         return;
       }
       navigator.geolocation.getCurrentPosition(
@@ -81,16 +82,16 @@ export function ChatAssistant() {
       const successMsg: Message = {
         id: Date.now().toString(),
         role: 'assistant',
-        content: `Tactical link established. SITREP submitted to Ranger Command Grid.`,
+        content: `Tactical report submitted successfully. Ground teams alerted.`,
         timestamp: new Date(),
         isAction: true
       };
       setMessages(prev => [...prev, successMsg]);
-      toast({ title: "Grid Updated", description: "Autonomous report successfully routed." });
+      toast({ title: "Grid Updated", description: "Autonomous interdiction report submitted." });
       
     } catch (error) {
       console.error("Action error:", error);
-      toast({ variant: "destructive", title: "Action Failed", description: "Failed to submit report." });
+      toast({ variant: "destructive", title: "Interdiction Failed", description: "Could not sync report with grid." });
     } finally {
       setIsExecuting(false);
     }
@@ -132,11 +133,13 @@ export function ChatAssistant() {
 
       setMessages(prev => [...prev, assistantMsg]);
       
+      // Attempt audio playback
       if (assistantMsg.audio && audioRef.current) {
         audioRef.current.src = assistantMsg.audio;
-        audioRef.current.play().catch(err => console.warn("Audio playback blocked", err));
+        audioRef.current.play().catch(err => console.warn("Audio playback delayed or blocked by user policy."));
       }
 
+      // Handle Redirection
       if (result.redirectTo) {
         let finalPath = result.redirectTo;
         if (result.locateZone && result.redirectTo === '/dashboard') {
@@ -145,22 +148,23 @@ export function ChatAssistant() {
         
         setTimeout(() => {
           router.push(finalPath);
-        }, 1500);
+          toast({ title: "Interface Switch", description: `Navigating to ${result.redirectTo}` });
+        }, 1200);
       }
 
+      // Handle Auto-Reporting Intent
       if (result.intent === 'SUBMIT_REPORT' && result.reportDescription) {
         await executeReportAction(result.reportDescription, location.lat, location.lng);
       }
 
     } catch (error) {
       console.error("Assistant error:", error);
-      const errorMsg: Message = {
+      setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: "I'm having trouble connecting to the intelligence grid. Please check your signal.",
+        content: "I am having difficulty accessing the AI grid. Please try text input.",
         timestamp: new Date(),
-      };
-      setMessages(prev => [...prev, errorMsg]);
+      }]);
     } finally {
       setIsThinking(false);
     }
@@ -184,33 +188,35 @@ export function ChatAssistant() {
       </div>
 
       {isOpen && (
-        <div className="fixed bottom-20 right-4 left-4 md:left-auto md:bottom-24 md:right-8 w-auto md:w-[85vw] md:max-w-[360px] h-[70vh] md:h-[520px] z-[90] flex flex-col liquid-glass rounded-[2rem] md:rounded-[2.5rem] border-white/5 shadow-2xl animate-in slide-in-from-bottom-10 fade-in duration-500 overflow-hidden">
-          <header className="p-4 md:p-5 border-b border-white/5 flex items-center justify-between shrink-0">
+        <div className="fixed bottom-20 right-4 left-4 md:left-auto md:bottom-24 md:right-8 w-auto md:w-[360px] h-[70vh] md:h-[540px] z-[90] flex flex-col liquid-glass rounded-[2.5rem] border-white/5 shadow-2xl animate-in slide-in-from-bottom-10 fade-in duration-500 overflow-hidden">
+          <header className="p-5 border-b border-white/5 flex items-center justify-between shrink-0 bg-black/20">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
                 <Sparkles className="w-4 h-4 text-primary animate-pulse" />
               </div>
-              <div>
-                <h3 className="text-white font-headline font-bold text-xs tracking-tight leading-none uppercase">AGNI AI</h3>
-                <p className="text-[6px] text-primary font-bold uppercase tracking-[0.3em] mt-1">Tactical Agent</p>
+              <div className="text-left">
+                <h3 className="text-white font-headline font-bold text-xs tracking-tight leading-none uppercase">AGNI TACTICAL</h3>
+                <p className="text-[6px] text-primary font-bold uppercase tracking-[0.3em] mt-1">Ready for Interdiction</p>
               </div>
             </div>
-            <button onClick={clearChat} className="text-white/20 hover:text-destructive transition-colors p-2"><Trash2 className="w-3 h-3" /></button>
+            <button onClick={clearChat} title="Purge Log" className="text-white/20 hover:text-destructive transition-colors p-2">
+              <Trash2 className="w-3 h-3" />
+            </button>
           </header>
 
-          <ScrollArea className="flex-1 p-4 md:p-5" ref={scrollRef}>
+          <ScrollArea className="flex-1 p-5" ref={scrollRef}>
             <div className="space-y-4">
               {messages.length === 0 && (
                 <div className="text-center py-20 space-y-4 opacity-20">
                   <Bot className="w-12 h-12 mx-auto text-primary" />
                   <p className="text-[9px] font-bold uppercase tracking-[0.2em] max-w-[200px] mx-auto leading-relaxed">
-                    Command established. How can I assist today?
+                    Tactical Link Established. Status: Monitoring.
                   </p>
                 </div>
               )}
               {messages.map((msg) => (
                 <div key={msg.id} className={cn(
-                  "flex flex-col max-w-[92%] gap-1.5",
+                  "flex flex-col max-w-[90%] gap-1.5",
                   msg.role === 'user' ? "ml-auto items-end" : "items-start"
                 )}>
                   <div className={cn(
@@ -222,21 +228,21 @@ export function ChatAssistant() {
                     {msg.content}
                     
                     {msg.isAction && (
-                      <div className="mt-3 flex items-center gap-2 text-primary font-bold">
+                      <div className="mt-3 flex items-center gap-2 text-primary font-bold animate-pulse">
                         <ShieldCheck className="w-3.5 h-3.5" />
-                        <span className="text-[8px] uppercase tracking-widest">Action Verified</span>
+                        <span className="text-[8px] uppercase tracking-widest">SITREP LOGGED</span>
                       </div>
                     )}
 
                     {msg.redirectTo && (
                       <div className="mt-3 p-2 bg-white/5 rounded-xl border border-white/10 flex items-center justify-between">
-                        <span className="text-[8px] font-bold text-primary uppercase">Guiding Interface...</span>
+                        <span className="text-[8px] font-bold text-primary uppercase">Focusing Interface...</span>
                         <ArrowRight className="w-3 h-3 text-primary animate-pulse" />
                       </div>
                     )}
                   </div>
                   <span className="text-[6px] text-white/20 font-bold uppercase tracking-widest px-1">
-                    {msg.role === 'user' ? 'Local' : 'Agni Intel'} • {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {msg.role === 'user' ? 'GND' : 'TAC'} • {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
               ))}
@@ -244,7 +250,7 @@ export function ChatAssistant() {
                 <div className="flex items-start gap-2">
                   <div className="bg-white/5 p-4 rounded-2xl rounded-tl-none flex items-center gap-3 border border-white/10">
                     <Loader2 className="w-3 h-3 text-primary animate-spin" />
-                    <span className="text-[8px] font-bold text-primary uppercase tracking-widest animate-pulse">Processing...</span>
+                    <span className="text-[8px] font-bold text-primary uppercase tracking-widest animate-pulse">Synchronizing...</span>
                   </div>
                 </div>
               )}
@@ -253,13 +259,13 @@ export function ChatAssistant() {
                   <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 animate-pulse">
                     <MapPin className="w-5 h-5 text-primary" />
                   </div>
-                  <span className="text-[8px] font-bold text-primary uppercase tracking-[0.3em] animate-pulse text-center px-4">Locking GPS & Syncing...</span>
+                  <span className="text-[8px] font-bold text-primary uppercase tracking-[0.3em] animate-pulse text-center">Interdicting Grid...</span>
                 </div>
               )}
             </div>
           </ScrollArea>
 
-          <form onSubmit={handleSend} className="p-4 md:p-5 bg-black/40 backdrop-blur-3xl border-t border-white/5 shrink-0">
+          <form onSubmit={handleSend} className="p-5 bg-black/40 backdrop-blur-3xl border-t border-white/5 shrink-0">
             <div className="relative group">
               <Input 
                 value={input}
@@ -271,7 +277,7 @@ export function ChatAssistant() {
               <button 
                 type="submit"
                 disabled={!input.trim() || isThinking || isExecuting}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center disabled:opacity-30 disabled:grayscale transition-all hover:scale-105 active:scale-95"
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center disabled:opacity-30 disabled:grayscale transition-all hover:scale-105 active:scale-95 shadow-lg"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
