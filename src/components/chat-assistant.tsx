@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { useLanguage } from '@/components/language-provider';
 
 type Message = {
   id: string;
@@ -27,6 +28,7 @@ export function ChatAssistant() {
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const { language, t } = useLanguage();
   
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -123,8 +125,9 @@ export function ChatAssistant() {
       const result = await voiceAssistant({ 
         query: currentInput,
         lat: location.lat,
-        lng: location.lng
-      });
+        lng: location.lng,
+        language: language // Pass tactical language preference
+      } as any);
       
       const assistantMsg: Message = {
         id: (Date.now() + 1).toString(),
@@ -139,7 +142,7 @@ export function ChatAssistant() {
       
       if (assistantMsg.audio && audioRef.current) {
         audioRef.current.src = assistantMsg.audio;
-        audioRef.current.play().catch(err => console.warn("Audio playback delayed or blocked."));
+        audioRef.current.play().catch(err => console.warn("Audio playback blocked."));
       }
 
       if (result.redirectTo) {
@@ -196,8 +199,8 @@ export function ChatAssistant() {
                 <Sparkles className="w-4 h-4 text-primary animate-pulse" />
               </div>
               <div className="text-left">
-                <h3 className="text-white font-headline font-bold text-xs tracking-tight leading-none uppercase">AGNI TACTICAL</h3>
-                <p className="text-[6px] text-primary font-bold uppercase tracking-[0.3em] mt-1">Ready for Interdiction</p>
+                <h3 className="text-white font-headline font-bold text-xs tracking-tight leading-none uppercase">{t('assistant.name')}</h3>
+                <p className="text-[6px] text-primary font-bold uppercase tracking-[0.3em] mt-1">{t('assistant.status')}</p>
               </div>
             </div>
             <button onClick={clearChat} title="Purge Log" className="text-white/20 hover:text-destructive transition-colors p-2">

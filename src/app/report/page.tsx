@@ -17,11 +17,13 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/components/language-provider';
 
 export default function ReportPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { t, language } = useLanguage();
   
   const [description, setDescription] = useState("");
   const [urgency, setUrgency] = useState("medium");
@@ -88,7 +90,7 @@ export default function ReportPage() {
 
   useEffect(() => {
     fetchLocation();
-  }, []);
+  }, [fetchLocation]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -113,7 +115,8 @@ export default function ReportPage() {
     }
     const recognition = new (window as any).webkitSpeechRecognition();
     recognition.continuous = false;
-    recognition.lang = 'en-IN';
+    const langMap: Record<string, string> = { en: 'en-IN', hi: 'hi-IN', kn: 'kn-IN' };
+    recognition.lang = langMap[language] || 'en-IN';
     recognition.onstart = () => setIsListening(true);
     recognition.onend = () => setIsListening(false);
     recognition.onresult = (event: any) => {
@@ -188,8 +191,8 @@ export default function ReportPage() {
             <CheckCircle2 className="w-10 h-10 md:w-12 md:h-12 text-primary" />
           </div>
           <div className="space-y-4">
-            <h1 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tighter">जंगल रक्षित!</h1>
-            <p className="text-white/60 text-base md:text-lg leading-relaxed">Your GPS-tagged information has been verified by AGNI-DRISHTI AI and routed to the nearest Forest Range Officer.</p>
+            <h1 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tighter uppercase">{t('report.success_title')}</h1>
+            <p className="text-white/60 text-base md:text-lg leading-relaxed">{t('report.success_desc')}</p>
           </div>
           <Button onClick={resetForm} className="bg-primary w-full md:w-auto px-12 h-14 rounded-2xl font-bold uppercase tracking-widest shadow-2xl">New Report</Button>
         </div>
@@ -204,9 +207,9 @@ export default function ReportPage() {
       <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-10 md:gap-16">
         <section className="space-y-8 md:space-y-12">
           <div className="space-y-4">
-            <Badge className="bg-primary/20 text-primary border-none text-[10px] tracking-widest px-4 py-1 font-bold uppercase">Citizen Front-Line</Badge>
-            <h1 className="text-5xl md:text-7xl font-headline font-bold text-white tracking-tighter leading-none uppercase">Report Smoke</h1>
-            <p className="text-white/50 text-lg md:text-xl font-light">Real-time AI verification for Indian forest residents.</p>
+            <Badge className="bg-primary/20 text-primary border-none text-[10px] tracking-widest px-4 py-1 font-bold uppercase tracking-tight">Citizen Front-Line</Badge>
+            <h1 className="text-5xl md:text-7xl font-headline font-bold text-white tracking-tighter leading-none uppercase">{t('report.heading')}</h1>
+            <p className="text-white/50 text-lg md:text-xl font-light">{t('report.subheading')}</p>
           </div>
 
           <div className="liquid-glass p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] border-white/5 space-y-8 md:space-y-12 relative overflow-hidden shadow-2xl">
@@ -226,23 +229,23 @@ export default function ReportPage() {
                 <span className={cn("text-[10px] font-bold uppercase tracking-[0.3em]", isListening ? 'text-destructive' : 'text-primary')}>
                   {isListening ? "🔴 Recording SITREP..." : "Tap to Speak"}
                 </span>
-                <p className="text-white/30 text-[8px] font-bold uppercase tracking-widest">EN | HI | KN | TA | TE</p>
+                <p className="text-white/30 text-[8px] font-bold uppercase tracking-widest">EN | HI | KN</p>
               </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6 md:space-y-8 relative z-10">
               <div className="space-y-3">
-                <Label className="text-white/40 font-bold uppercase tracking-[0.2em] text-[9px] md:text-[10px]">Incident Description</Label>
+                <Label className="text-white/40 font-bold uppercase tracking-[0.2em] text-[9px] md:text-[10px]">{t('report.description_label')}</Label>
                 <Textarea 
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="e.g. Black smoke rising from the northern ridge of Avalahalli Forest..." 
+                  placeholder="e.g. Black smoke rising from the northern ridge..." 
                   className="glass-panel border-white/10 text-white min-h-[120px] rounded-2xl md:rounded-3xl p-4 md:p-6 focus:border-primary/50 transition-colors text-sm placeholder:text-white/10"
                 />
               </div>
 
               <div className="space-y-4">
-                <Label className="text-white/40 font-bold uppercase tracking-[0.2em] text-[9px] md:text-[10px]">Urgency Level</Label>
+                <Label className="text-white/40 font-bold uppercase tracking-[0.2em] text-[9px] md:text-[10px]">{t('report.urgency_label')}</Label>
                 <RadioGroup value={urgency} onValueChange={setUrgency} className="grid grid-cols-3 gap-2 md:gap-3">
                   <UrgencyItem value="low" color="yellow" label="Smoke Only" />
                   <UrgencyItem value="medium" color="orange" label="Likely Fire" />
@@ -262,7 +265,7 @@ export default function ReportPage() {
                     {locating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Navigation className="w-5 h-5" />}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <span className="text-[9px] text-white/40 font-bold uppercase block tracking-widest">GPS Position</span>
+                    <span className="text-[9px] text-white/40 font-bold uppercase block tracking-widest">{t('report.gps_label')}</span>
                     <span className={cn("text-[10px] md:text-xs font-bold truncate block tracking-tighter uppercase", location ? "text-primary" : "text-white")}>
                       {location ? "LOCKED" : locating ? "SYNCING..." : "FETCH POSITION"}
                     </span>
@@ -295,7 +298,7 @@ export default function ReportPage() {
                         <Camera className="w-5 h-5" />
                       </div>
                       <div className="flex-1">
-                        <span className="text-[9px] text-white/40 font-bold uppercase block tracking-widest">Visual Proof</span>
+                        <span className="text-[9px] text-white/40 font-bold uppercase block tracking-widest">{t('report.photo_label')}</span>
                         <span className="text-[10px] md:text-xs text-white font-bold uppercase tracking-tighter">Attach Photo</span>
                       </div>
                     </>
@@ -305,7 +308,7 @@ export default function ReportPage() {
 
               <Button type="submit" disabled={isSubmitting || !description} className="w-full bg-primary h-14 rounded-2xl md:rounded-3xl font-bold text-lg hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group uppercase tracking-widest">
                 {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <Send className="w-6 h-6 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />}
-                Initiate SITREP
+                {t('report.submit')}
               </Button>
             </form>
           </div>
@@ -316,7 +319,7 @@ export default function ReportPage() {
             <h2 className="text-2xl md:text-3xl font-headline font-bold text-white tracking-tight uppercase">Tactical Workflow</h2>
             <div className="grid gap-3 md:gap-4">
               <StepCard num="01" title="Telemetry Lock" desc="Your report is instantly GPS-tagged and synchronized with the NASA FIRMS grid." />
-              <StepCard num="02" title="AI Verification" desc="Gemini 2.5 Flash analyzes smoke density and risk levels in milliseconds." />
+              <StepCard num="02" title="AI Verification" desc="Gemini analyses smoke density and risk levels in milliseconds." />
               <StepCard num="03" title="Ranger Interdiction" desc="Intelligence is routed directly to the nearest Forest Range Officer SITREP board." />
             </div>
           </div>
@@ -338,8 +341,8 @@ export default function ReportPage() {
                   </div>
                   <div className="flex gap-4">
                     {report.photo_url && (
-                      <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-white/10">
-                        <Image src={report.photo_url} alt="Evidence" width={48} height={48} className="object-cover h-full w-full" />
+                      <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-white/10 relative">
+                        <Image src={report.photo_url} alt="Evidence" fill className="object-cover" />
                       </div>
                     )}
                     <p className="text-sm text-white/70 leading-relaxed italic group-hover:text-white transition-colors flex-1">"{report.description}"</p>

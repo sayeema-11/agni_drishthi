@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A fortified tactical chat assistant flow for Agni-Drishti.
@@ -14,6 +15,7 @@ const VoiceAssistantInputSchema = z.object({
   query: z.string().describe('The user transcription or text query to respond to.'),
   lat: z.number().optional().describe('User latitude for spatial context.'),
   lng: z.number().optional().describe('User longitude for spatial context.'),
+  language: z.enum(['en', 'hi', 'kn']).optional().describe('Preferred tactical response language.'),
 });
 export type VoiceAssistantInput = z.infer<typeof VoiceAssistantInputSchema>;
 
@@ -30,7 +32,6 @@ export type VoiceAssistantOutput = z.infer<typeof VoiceAssistantOutputSchema>;
 
 /**
  * Robust tool to find nearest forest.
- * Uses a distance fallback if the DB is still seeding.
  */
 const findNearestForest = ai.defineTool(
   {
@@ -51,13 +52,12 @@ const findNearestForest = ai.defineTool(
       const snapshot = await getDocs(query(collection(db, 'zones'), limit(20)));
       
       if (snapshot.empty) {
-        return { name: "Jim Corbett Range", distanceKm: 42.5 }; // Tactical default if DB is empty
+        return { name: "Jim Corbett Range", distanceKm: 42.5 };
       }
 
       let nearest = { name: "Unknown Range", dist: Infinity };
       snapshot.forEach(doc => {
         const data = doc.data();
-        // Simplified Haversine
         const d = Math.sqrt(Math.pow(data.lat - input.lat, 2) + Math.pow(data.lng - input.lng, 2)) * 111; 
         if (d < nearest.dist) {
           nearest = { name: data.name, dist: d };
@@ -100,7 +100,7 @@ const assistantPrompt = ai.definePrompt({
   tools: [findNearestForest],
   output: { 
     schema: z.object({
-      text: z.string().describe('Clear, professional tactical response.'),
+      text: z.string().describe('Clear, professional tactical response in the requested language.'),
       redirectTo: z.string().optional().describe('Path like /dashboard or /report'),
       intent: z.enum(['NONE', 'NAVIGATE', 'SUBMIT_REPORT']).optional(),
       reportDescription: z.string().optional(),
@@ -110,6 +110,11 @@ const assistantPrompt = ai.definePrompt({
   },
   system: `You are the AGNI-DRISHTI Tactical Intelligence Assistant.
   
+  LANGUAGE PREFERENCE:
+  - If language is 'hi', respond in Hindi script.
+  - If language is 'kn', respond in Kannada script.
+  - Otherwise, respond in English.
+  
   INTENT RECOGNITION:
   - "Report smoke/fire": set intent="SUBMIT_REPORT", generate description.
   - "Where am I" or "What's near me": use findNearestForest tool.
@@ -117,9 +122,9 @@ const assistantPrompt = ai.definePrompt({
   
   BEHAVIOR:
   - Provide responses in a calm, authoritative tactical tone.
-  - If location (lat/lng) is present, ALWAYS confirm the nearest forest to reassure the user.
   - Keep responses under 25 words.`,
-  prompt: `User: {{{query}}}
+  prompt: `User Query: {{{query}}}
+  Requested Language: {{{language}}}
   Context: Location [{{lat}}, {{lng}}]`,
 });
 
@@ -135,13 +140,11 @@ const voiceAssistantFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      // 1. Brain Processing
       const { output: brain } = await assistantPrompt(input);
       if (!brain) throw new Error("Intelligence grid returned no data.");
 
-      const textResponse = brain.text || "Tactical link established. Command confirmed.";
+      const textResponse = brain.text || "Tactical link established.";
       
-      // 2. Audio Generation (Non-blocking failure)
       let audioUri = "";
       try {
         const { media } = await ai.generate({
@@ -164,7 +167,7 @@ const voiceAssistantFlow = ai.defineFlow(
           audioUri = `data:audio/wav;base64,${wavBase64}`;
         }
       } catch (audioError) {
-        console.warn("TTS Service Interrupted - Falling back to text-only mode.");
+        console.warn("TTS Service Interrupted.");
       }
 
       return {
@@ -179,7 +182,7 @@ const voiceAssistantFlow = ai.defineFlow(
     } catch (error: any) {
       console.error("AI Assistant Failure:", error);
       return {
-        text: "Grid interference detected. I am operating on low-bandwidth text mode. How can I help?",
+        text: "Grid interference detected.",
         audio: "",
         intent: 'NONE'
       };

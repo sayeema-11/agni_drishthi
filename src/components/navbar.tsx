@@ -1,8 +1,9 @@
+
 "use client";
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Flame, ShieldCheck, Menu, X } from 'lucide-react';
+import { Flame, ShieldCheck, Menu, X, Languages } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase';
@@ -13,20 +14,49 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useState } from 'react';
+import { useLanguage, type Language } from '@/components/language-provider';
 
 export function Navbar() {
   const pathname = usePathname();
   const { user } = useUser();
   const [open, setOpen] = useState(false);
+  const { language, setLanguage, t } = useLanguage();
 
   const navLinks = [
-    { href: '/', label: 'Home' },
-    { href: '/dashboard', label: 'Tactical Grid' },
-    { href: '/report', label: 'Report Smoke' },
-    { href: '/alerts', label: 'Live Alerts' },
-    { href: '/about', label: 'About' },
+    { href: '/', label: t('nav.home') },
+    { href: '/dashboard', label: t('nav.grid') },
+    { href: '/report', label: t('nav.report') },
+    { href: '/alerts', label: t('nav.alerts') },
+    { href: '/about', label: t('nav.about') },
   ];
+
+  const LanguageSelector = () => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="text-white/40 hover:text-primary transition-all">
+          <Languages className="w-5 h-5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="liquid-glass border-white/5 bg-black/80 backdrop-blur-xl">
+        <DropdownMenuItem onClick={() => setLanguage('en')} className={cn("text-[10px] font-bold uppercase tracking-widest text-white/60 focus:bg-primary/20 focus:text-primary", language === 'en' && "text-primary")}>
+          English
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setLanguage('hi')} className={cn("text-[10px] font-bold uppercase tracking-widest text-white/60 focus:bg-primary/20 focus:text-primary", language === 'hi' && "text-primary")}>
+          हिन्दी (Hindi)
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setLanguage('kn')} className={cn("text-[10px] font-bold uppercase tracking-widest text-white/60 focus:bg-primary/20 focus:text-primary", language === 'kn' && "text-primary")}>
+          ಕನ್ನಡ (Kannada)
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   const NavItems = ({ className }: { className?: string }) => (
     <div className={cn("flex items-center gap-8", className)}>
@@ -55,7 +85,7 @@ export function Navbar() {
             <Flame className="text-primary w-7 h-7 md:w-9 md:h-9 relative z-10 group-hover:scale-110 transition-transform duration-500" />
           </div>
           <div className="flex flex-col">
-            <span className="font-headline font-bold text-primary text-lg md:text-2xl tracking-tighter leading-none uppercase">AGNI-DRISHTI</span>
+            <span className="font-headline font-bold text-primary text-lg md:text-2xl tracking-tighter leading-none uppercase tracking-tight">AGNI-DRISHTI</span>
             <span className="text-[8px] md:text-[10px] text-white/40 tracking-[0.4em] font-bold uppercase leading-tight">जंगल की आँख</span>
           </div>
         </Link>
@@ -66,6 +96,8 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-3 md:gap-6">
+          <LanguageSelector />
+          
           <div className="hidden sm:flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" />
             <span className="text-[9px] font-bold text-destructive uppercase tracking-widest hidden lg:inline">LIVE FEED</span>
@@ -81,7 +113,7 @@ export function Navbar() {
           >
             <Link href={user ? "/ranger/dashboard" : "/ranger/login"}>
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">{user ? "Ranger Command" : "Ranger Login"}</span>
+              <span className="hidden xs:inline">{user ? t('nav.ranger_command') : t('nav.ranger_login')}</span>
               {!user && <span className="xs:hidden">Login</span>}
             </Link>
           </Button>

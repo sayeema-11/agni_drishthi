@@ -1,14 +1,29 @@
+
+"use client";
+
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Flame, Radio, ShieldCheck, Users } from 'lucide-react';
 import { getAgniStats } from '@/lib/stats-service';
+import { useEffect, useState } from 'react';
+import { useLanguage } from '@/components/language-provider';
 
-export const dynamic = 'force-dynamic';
+export default function Home() {
+  const { t } = useLanguage();
+  const [stats, setStats] = useState({
+    fires_detected_today: 0,
+    alerts_sent: 0,
+    ranger_responses: 0,
+    citizens_protected: 0
+  });
 
-export default async function Home() {
-  // Fetch stats directly from the service to avoid internal fetch issues on Vercel
-  const stats = await getAgniStats();
+  useEffect(() => {
+    fetch('/api/stats')
+      .then(res => res.json())
+      .then(data => setStats(data))
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#0a0f0a] selection:bg-primary/40">
@@ -31,11 +46,13 @@ export default async function Home() {
               <p className="text-white/40 font-bold uppercase tracking-[1em] text-[8px]">Agni-Drishti Tactical Grid</p>
               <span className="h-px w-12 bg-gradient-to-l from-transparent to-primary/50" />
             </div>
-            <h1 className="text-6xl md:text-7xl font-headline font-bold text-primary drop-shadow-[0_0_60px_rgba(255,92,26,0.4)] tracking-tighter leading-none uppercase">जंगल की आँख</h1>
+            <h1 className="text-6xl md:text-7xl font-headline font-bold text-primary drop-shadow-[0_0_60px_rgba(255,92,26,0.4)] tracking-tighter leading-none uppercase">
+              {t('hero.title')}
+            </h1>
           </div>
           
           <p className="text-base md:text-lg text-white/70 max-w-3xl mx-auto leading-relaxed font-light tracking-tight italic">
-            Next-generation forest fire early-warning system powered by Gemini 1.5, synchronizing real-time satellite telemetry with multi-language citizen reporting.
+            {t('hero.subtitle')}
           </p>
           
           <div className="flex flex-col md:flex-row items-center justify-center gap-6 pt-4">
@@ -44,7 +61,7 @@ export default async function Home() {
             </Button>
             <Button variant="outline" className="border-primary/40 text-primary hover:bg-primary/5 text-lg px-10 py-7 rounded-full border-2 font-bold gap-3 transition-all hover:scale-105 group relative overflow-hidden" asChild>
               <Link href="/report">
-                <Radio className="w-6 h-6 group-hover:animate-pulse relative z-10" /> <span className="relative z-10">Report Smoke</span>
+                <Radio className="w-6 h-6 group-hover:animate-pulse relative z-10" /> <span className="relative z-10">{t('nav.report')}</span>
               </Link>
             </Button>
           </div>
@@ -78,7 +95,7 @@ export default async function Home() {
 
       <footer className="py-12 border-t border-white/5 text-center bg-black/40">
         <p className="text-white/20 text-[8px] font-bold uppercase tracking-[0.5em] mb-4">
-          SOFTWARE-ONLY, FREE-API SOLUTION | POWERED BY GEMINI 1.5 + NASA FIRMS + OPEN-METEO
+          SOFTWARE-ONLY, FREE-API SOLUTION | POWERED BY GEMINI + NASA FIRMS + OPEN-METEO
         </p>
       </footer>
     </div>
@@ -100,7 +117,7 @@ function FeatureCard({ icon, title, desc }: { icon: React.ReactNode; title: stri
   return (
     <div className="liquid-glass p-10 rounded-[2.5rem] border-white/5 hover:border-primary/40 transition-all duration-500 group relative overflow-hidden">
       <div className="mb-6 text-primary">{icon}</div>
-      <h3 className="text-xl font-headline font-bold text-white mb-4 group-hover:text-primary transition-colors tracking-tighter leading-none">{title}</h3>
+      <h3 className="text-xl font-headline font-bold text-white mb-4 group-hover:text-primary transition-colors tracking-tighter leading-none uppercase">{title}</h3>
       <p className="text-white/40 leading-relaxed text-sm font-medium">{desc}</p>
     </div>
   );
