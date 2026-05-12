@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap, LayersControl, useMapEvents, ZoomControl, Tooltip } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, CircleMarker, useMap, LayersControl, useMapEvents, ZoomControl, Tooltip } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LocateFixed } from 'lucide-react';
@@ -43,15 +43,19 @@ const zoneIcon = (color: string) => L.divIcon({
 });
 
 /**
- * Calculates a simulated fire risk score based on zone properties.
+ * Calculates a LIVE fire risk score based on active NASA FIRMS hotspots.
  */
-const getSimulatedRisk = (id: string) => {
-  const hash = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  const score = (hash % 100);
-  if (score > 85) return { label: 'EXTREME', color: 'text-destructive', value: score };
-  if (score > 60) return { label: 'HIGH', color: 'text-primary', value: score };
-  if (score > 30) return { label: 'MEDIUM', color: 'text-accent', value: score };
-  return { label: 'LOW', color: 'text-green-500', value: score };
+const getLiveRisk = (zone: any, hotspots: any[]) => {
+  const nearby = hotspots.filter(h => {
+    const dist = Math.sqrt(Math.pow(h.lat - zone.lat, 2) + Math.pow(h.lng - zone.lng, 2));
+    return dist < 0.5; // Roughly 50km radius
+  });
+
+  const count = nearby.length;
+  if (count > 5) return { label: 'EXTREME', color: 'text-destructive', value: Math.min(99, 90 + count) };
+  if (count > 2) return { label: 'HIGH', color: 'text-primary', value: 70 + (count * 5) };
+  if (count > 0) return { label: 'MEDIUM', color: 'text-accent', value: 40 + (count * 10) };
+  return { label: 'LOW', color: 'text-green-500', value: 12 };
 };
 
 function SetViewOnSelect({ center }: { center: [number, number] }) {
@@ -76,7 +80,7 @@ function LocationMarker() {
   return position === null ? null : (
     <Marker position={position} icon={userIcon}>
       <Tooltip direction="top" offset={[0, -10]} opacity={1}>
-        <div className="px-2 py-1 font-bold text-blue-400 text-[10px] uppercase">GND Position LOCKED</div>
+        <div className="px-2 py-1 font-bold text-blue-400 text-[10px] uppercase">Position LOCKED</div>
       </Tooltip>
     </Marker>
   );
@@ -106,10 +110,21 @@ function LocateControl() {
   );
 }
 
+/**
+ * MapContent is isolated to prevent appendChild errors.
+ * It strictly checks for the map instance and container stability.
+ */
 function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, selectedZoneCenter }: any) {
   const map = useMap();
+  const [isReady, setIsReady] = useState(false);
 
-  if (!map) return null;
+  useEffect(() => {
+    if (map && (map as any)._container) {
+      setIsReady(true);
+    }
+  }, [map]);
+
+  if (!isReady) return null;
 
   return (
     <>
@@ -141,7 +156,7 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
       {selectedZoneCenter && <SetViewOnSelect center={selectedZoneCenter} />}
 
       {zones.map((zone: any) => {
-        const risk = getSimulatedRisk(zone.id);
+        const risk = getLiveRisk(zone, hotspots);
         return (
           <Marker 
             key={zone.id}
@@ -156,7 +171,7 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
                 <h3 className="font-bold text-white text-[10px] uppercase tracking-tighter mb-1">{zone.name}</h3>
                 <div className="flex items-center justify-center gap-2">
                   <span className={`text-[8px] font-black uppercase tracking-widest ${risk.color}`}>
-                    Risk: {risk.label}
+                    LIVE RISK: {risk.label}
                   </span>
                   <span className="text-[7px] text-white/30 font-bold">{risk.value}%</span>
                 </div>

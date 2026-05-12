@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -208,7 +209,8 @@ export default function Dashboard() {
           />
         </div>
 
-        <div className="absolute top-4 left-0 right-0 z-[60] flex justify-center px-4 pointer-events-none">
+        {/* Tactical Search HUD - Fortified for Interactivity */}
+        <div className="absolute top-4 left-0 right-0 z-[100] flex justify-center px-4 pointer-events-none">
           <div className="liquid-glass h-12 rounded-full px-4 md:px-6 flex items-center gap-3 md:gap-4 shadow-2xl max-w-xl w-full pointer-events-auto border-primary/20 bg-black/40 backdrop-blur-2xl">
             <div className="flex items-center gap-2 shrink-0">
               <span className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest">
@@ -222,7 +224,7 @@ export default function Dashboard() {
                 <Input 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search Forest Grid, Shops, Restaurants..." 
+                  placeholder="Search Forests, Shops, Restaurants..." 
                   className="bg-transparent border-none rounded-full pl-10 h-8 text-[11px] focus:ring-0 transition-all w-full placeholder:text-white/20 text-white font-medium focus:bg-white/5"
                 />
                 {isSearchingGlobal && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-primary animate-spin" />}
@@ -237,7 +239,7 @@ export default function Dashboard() {
               </Button>
               
               {searchQuery.length >= 2 && (
-                <div className="absolute top-full left-0 right-0 mt-3 liquid-glass rounded-2xl overflow-hidden shadow-2xl z-[80] border border-white/10 pointer-events-auto animate-in slide-in-from-top-2">
+                <div className="absolute top-full left-0 right-0 mt-3 liquid-glass rounded-2xl overflow-hidden shadow-2xl z-[110] border border-white/10 pointer-events-auto animate-in slide-in-from-top-2">
                   <ScrollArea className="max-h-64">
                     {combinedResults.length > 0 ? combinedResults.map((z: any) => (
                       <div 
@@ -258,7 +260,7 @@ export default function Dashboard() {
                       </div>
                     )) : (
                       <div className="p-6 text-center text-white/20 font-bold uppercase text-[9px] tracking-widest">
-                        {zonesLoading ? "Indexing National Grid..." : "No matches found"}
+                        {zonesLoading ? "Indexing Grid..." : "No matches found"}
                       </div>
                     )}
                   </ScrollArea>
@@ -272,6 +274,7 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Sidebars - Shortened to prevent control obstruction */}
         <aside className={cn(
           "absolute top-24 left-4 bottom-36 w-64 md:w-56 z-40 flex flex-col transition-all duration-500 ease-out pointer-events-none",
           showLeftSidebar ? "translate-x-0" : "-translate-x-[calc(100%+24px)] md:translate-x-0"
@@ -353,18 +356,18 @@ export default function Dashboard() {
                     {loadingIntel ? (
                       <div className="p-8 text-center space-y-4">
                         <Loader2 className="w-8 h-8 text-primary animate-spin mx-auto" />
-                        <p className="text-[9px] font-bold uppercase tracking-widest text-primary animate-pulse">Synchronizing Environment...</p>
+                        <p className="text-[9px] font-bold uppercase tracking-widest text-primary animate-pulse">Synchronizing Intelligence...</p>
                       </div>
                     ) : zoneData ? (
                       <div className="grid grid-cols-2 gap-3 animate-in fade-in duration-500">
                         <MetricCard icon={<Wind className="w-4 h-4"/>} label="Temp" value={`${zoneData.weather.temp}°C`} />
                         <MetricCard icon={<Droplets className="w-4 h-4"/>} label="Humid" value={`${zoneData.weather.humidity}%`} />
                         <MetricCard icon={<AlertTriangle className="w-4 h-4"/>} label="Hotspots" value={zoneData.nearby_hotspots} />
-                        <MetricCard icon={<Clock className="w-4 h-4"/>} label="Grid Status" value="ACTIVE" />
+                        <MetricCard icon={<Clock className="w-4 h-4"/>} label="Status" value="LIVE" />
                       </div>
                     ) : (
                       <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-2xl text-[9px] font-bold text-destructive uppercase tracking-widest text-center">
-                        Telemetry Interference Detected
+                        Telemetry Interference
                       </div>
                     )}
 
@@ -374,13 +377,13 @@ export default function Dashboard() {
                       disabled={loadingAnalysis || !zoneData}
                     >
                       {loadingAnalysis ? <Loader2 className="w-5 h-5 animate-spin" /> : <Shield className="w-5 h-5" />}
-                      Risk Analysis
+                      Live Risk Analysis
                     </Button>
 
                     {analysis && (
                       <div className="bg-primary/5 p-5 rounded-[2rem] border border-primary/20 space-y-4 animate-in zoom-in-95 duration-500 shadow-inner">
                         <div className="flex items-center justify-between">
-                          <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-primary">Deployment Plan</span>
+                          <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-primary">Tactical Verdict</span>
                           <Badge className={cn("text-white font-bold py-1 px-4 text-[8px] uppercase rounded-full tracking-widest", analysis.risk_score > 70 ? 'bg-destructive shadow-[0_0_20px_rgba(255,0,0,0.3)]' : 'bg-accent')}>
                             {analysis.risk_level}
                           </Badge>
