@@ -202,9 +202,9 @@ export default function RangerDashboard() {
                     />
                     <IntelligenceCard 
                       icon={<MapPin className="w-5 h-5 text-blue-400" />} 
-                      label="GPS Lock" 
-                      value={`${selectedReport.lat.toFixed(4)}, ${selectedReport.lng.toFixed(4)}`} 
-                      desc="Precise coordinates"
+                      label="Location Range" 
+                      value={selectedReport.zone_name || "Unknown Range"} 
+                      desc={`Coords: ${selectedReport.lat.toFixed(3)}, ${selectedReport.lng.toFixed(3)}`}
                     />
                     <IntelligenceCard 
                       icon={<Clock className="w-5 h-5 text-white/40" />} 
@@ -280,8 +280,10 @@ function ReportItem({ report, active, onClick }: { report: any; active?: boolean
         {report.description}
       </h3>
       <div className="flex items-center gap-4 text-[7px] text-white/40 font-bold uppercase tracking-widest">
+        <span className="flex items-center gap-1 text-primary truncate">
+          <MapPin className="w-2.5 h-2.5" /> {report.zone_name || "Unknown Range"}
+        </span>
         <span className="flex items-center gap-1"><User className="w-2.5 h-2.5" /> Citizen</span>
-        <span className="flex items-center gap-1"><Navigation className="w-2.5 h-2.5" /> GPS Locked</span>
       </div>
     </div>
   );

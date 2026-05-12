@@ -25,8 +25,10 @@
         "lng": { "type": "number" },
         "status": { "type": "string", "enum": ["pending", "resolved"] },
         "source": { "type": "string" },
+        "zone_name": { "type": "string" },
         "ai_classification": { "type": "object" },
-        "created_at": { "type": "object" }
+        "created_at": { "type": "object" },
+        "photo_url": { "type": "string" }
       },
       "required": ["description", "urgency", "lat", "lng", "status", "created_at"]
     },

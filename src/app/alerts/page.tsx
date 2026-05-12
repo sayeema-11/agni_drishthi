@@ -25,7 +25,7 @@ export default function AlertsPage() {
   useEffect(() => {
     fetch('/api/firms-hotspots')
       .then(res => res.json())
-      .then(data => setHotspots(data.slice(0, 20).map((h: any) => ({ ...h, type: 'SATELLITE' }))))
+      .then(data => setHotspots(data.slice(0, 30).map((h: any) => ({ ...h, type: 'SATELLITE' }))))
       .catch(e => console.error("Hotspot Sync Error:", e));
   }, []);
 
@@ -127,9 +127,15 @@ function AlertCard({ alert }: { alert: any }) {
             <h3 className="text-2xl font-headline font-bold text-white mb-2 leading-tight uppercase tracking-tight">
               {isSatellite ? `Hotspot detected at Node [${alert.lat.toFixed(2)}, ${alert.lng.toFixed(2)}]` : alert.description}
             </h3>
-            <div className="flex items-center gap-6 text-white/60 text-[10px] font-bold uppercase tracking-widest">
-              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" /> {isSatellite ? "Indian Region Grid" : "Reported Forest Node"}</span>
-              <span className="flex items-center gap-2"><TrendingUp className="w-4 h-4 text-primary" /> FRP: {isSatellite ? alert.frp : '0.0'} MW</span>
+            <div className="flex flex-wrap items-center gap-6 text-white/60 text-[10px] font-bold uppercase tracking-widest">
+              <span className="flex items-center gap-2 text-primary">
+                <MapPin className="w-4 h-4" /> 
+                {isSatellite ? "Indian Region Grid" : (alert.zone_name ? `${alert.zone_name} Range` : "Reported Forest Node")}
+              </span>
+              <span className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-primary" /> 
+                FRP: {isSatellite ? alert.frp : '0.0'} MW
+              </span>
             </div>
           </div>
         </div>

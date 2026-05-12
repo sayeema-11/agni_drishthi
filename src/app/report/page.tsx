@@ -1,14 +1,14 @@
 
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Mic, Camera, Send, CheckCircle2, Loader2, Map as MapIcon, X, Navigation } from 'lucide-react';
+import { Mic, Camera, Send, CheckCircle2, Loader2, Map as MapIcon, X, Navigation, MapPin } from 'lucide-react';
 import { collection, addDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
 import { classifyCitizenReport } from '@/ai/flows/citizen-report-classification-flow';
 import { useToast } from '@/hooks/use-toast';
@@ -28,14 +28,18 @@ export default function ReportPage() {
   const [description, setDescription] = useState("");
   const [urgency, setUrgency] = useState("medium");
   const [location, setLocation] = useState<{lat: number, lng: number} | null>(null);
+  const [nearestZone, setNearestZone] = useState<string>("Locating...");
   const [isListening, setIsListening] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
 
+  const zonesQuery = useMemoFirebase(() => collection(firestore, 'zones'), [firestore]);
+  const { data: zones } = useCollection(zonesQuery);
+
   const recentReportsQuery = useMemoFirebase(() => 
-    query(collection(firestore, 'complaints'), orderBy('created_at', 'desc'), limit(5)),
+    query(collection(firestore, 'complaints'), orderBy('created_at', 'desc'), limit(10)),
   [firestore]);
   const { data: recentReports } = useCollection(recentReportsQuery);
 
@@ -43,50 +47,41 @@ export default function ReportPage() {
     if (locating) return;
     setLocating(true);
     
-    const options = {
-      enableHighAccuracy: true,
-      timeout: 10000,
-      maximumAge: 0
-    };
+    if (!navigator.geolocation) {
+      setLocating(false);
+      return;
+    }
 
-    return new Promise<{lat: number, lng: number} | null>((resolve) => {
-      if (!navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setLocating(false);
-        resolve(null);
-        return;
-      }
-
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          setLocation(coords);
-          setLocating(false);
-          resolve(coords);
-        },
-        (err) => {
-          console.warn("GPS precision failed, trying fallback...", err);
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-              setLocation(coords);
-              setLocating(false);
-              resolve(coords);
-            },
-            () => {
-              setLocating(false);
-              resolve(null);
-            },
-            { enableHighAccuracy: false, timeout: 5000 }
-          );
-        },
-        options
-      );
-    });
+      },
+      () => {
+        // Fallback for demo/restricted envs
+        setLocation({ lat: 13.1186, lng: 77.5857 });
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 5000 }
+    );
   }, [locating]);
 
   useEffect(() => {
     fetchLocation();
-  }, []);
+  }, [fetchLocation]);
+
+  useEffect(() => {
+    if (location && zones.length > 0) {
+      let nearest = { name: "Unknown Forest Node", dist: Infinity };
+      zones.forEach((z: any) => {
+        const d = Math.sqrt(Math.pow(z.lat - location.lat, 2) + Math.pow(z.lng - location.lng, 2));
+        if (d < nearest.dist) {
+          nearest = { name: z.name, dist: d };
+        }
+      });
+      setNearestZone(nearest.name);
+    }
+  }, [location, zones]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -127,6 +122,7 @@ export default function ReportPage() {
     setPhoto(null);
     setUrgency("medium");
     setSubmitted(false);
+    setNearestZone("Locating...");
     fetchLocation();
   };
 
@@ -139,7 +135,7 @@ export default function ReportPage() {
 
     setIsSubmitting(true);
     try {
-      const currentLoc = location || { lat: 30.0668, lng: 79.0193 };
+      const currentLoc = location || { lat: 13.1186, lng: 77.5857 };
 
       const aiResult = await classifyCitizenReport({ 
         description, 
@@ -151,6 +147,7 @@ export default function ReportPage() {
         urgency,
         lat: currentLoc.lat,
         lng: currentLoc.lng,
+        zone_name: nearestZone,
         status: 'pending',
         source: 'citizen',
         photo_url: photo,
@@ -301,6 +298,13 @@ export default function ReportPage() {
                 </div>
               </div>
 
+              {location && (
+                <div className="flex items-center gap-2 text-primary font-bold animate-in fade-in slide-in-from-top-2">
+                  <MapPin className="w-4 h-4" />
+                  <span className="text-[10px] uppercase tracking-widest">Target: {nearestZone}</span>
+                </div>
+              )}
+
               <Button type="submit" disabled={isSubmitting || !description} className="w-full bg-primary h-14 rounded-3xl font-bold text-lg hover:shadow-[0_0_50px_rgba(255,92,26,0.4)] transition-all gap-3 group uppercase tracking-widest">
                 {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <Send className="w-6 h-6 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />}
                 {t('report.submit')}
@@ -331,7 +335,7 @@ export default function ReportPage() {
               {recentReports.length > 0 ? recentReports.map((report: any) => (
                 <div key={report.id} className="liquid-glass p-6 rounded-3xl border-white/5 scan-line group transition-all hover:bg-white/10">
                   <div className="flex justify-between items-start mb-3">
-                    <Badge className="bg-white/10 text-white/60 border-none text-[8px] font-bold uppercase tracking-widest">Node: {report.id.slice(0, 6)}</Badge>
+                    <Badge className="bg-white/10 text-white/60 border-none text-[8px] font-bold uppercase tracking-widest">{report.zone_name || `Node: ${report.id.slice(0, 6)}`}</Badge>
                     <span className="text-[8px] text-white/20 font-bold uppercase tracking-widest">Real-Time Sync</span>
                   </div>
                   <div className="flex gap-4">
@@ -340,7 +344,14 @@ export default function ReportPage() {
                         <Image src={report.photo_url} alt="Evidence" fill className="object-cover" />
                       </div>
                     )}
-                    <p className="text-sm text-white/70 leading-relaxed italic group-hover:text-white transition-colors flex-1">"{report.description}"</p>
+                    <div className="flex-1 space-y-1">
+                      <p className="text-sm text-white/70 leading-relaxed italic group-hover:text-white transition-colors">"{report.description}"</p>
+                      {report.zone_name && (
+                        <p className="text-[9px] text-primary font-bold uppercase flex items-center gap-1">
+                          <MapPin className="w-2.5 h-2.5" /> {report.zone_name} Range
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
               )) : (
