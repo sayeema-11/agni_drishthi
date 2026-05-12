@@ -6,9 +6,9 @@
  */
 export const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ? `${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID}.firebaseapp.com` : "",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ? `${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID}.firebasestorage.app` : "",
+  authDomain: (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "agni-drishti") + ".firebaseapp.com",
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "agni-drishti",
+  storageBucket: (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "agni-drishti") + ".firebasestorage.app",
   messagingSenderId: "123456789",
   appId: `1:123456789:web:${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'agni-drishti'}`
 };

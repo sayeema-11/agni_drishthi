@@ -21,7 +21,8 @@ export function initializeFirebase(): {
     : initializeApp(isValidConfig ? firebaseConfig : { 
         ...firebaseConfig, 
         apiKey: "placeholder", 
-        projectId: "placeholder-project" 
+        projectId: "placeholder-project",
+        authDomain: "placeholder-project.firebaseapp.com"
       });
     
   // We initialize these but they will throw identifiable errors if used without proper config

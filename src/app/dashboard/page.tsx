@@ -160,7 +160,6 @@ export default function Dashboard() {
     if (!selectedZone) return;
     setLoadingAnalysis(true);
     try {
-      // Mock analysis for PoIs or real analysis for Zones
       const payload = zoneData ? {
         name: zoneData.zone.name,
         state: zoneData.zone.state,

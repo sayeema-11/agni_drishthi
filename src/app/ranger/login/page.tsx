@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
-import { Shield, Lock, Loader2, Cpu, Wifi } from 'lucide-react';
+import { Shield, Lock, Loader2, Cpu } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
@@ -36,7 +36,7 @@ export default function RangerLoginPage() {
       toast({ 
         variant: "destructive", 
         title: "Access Denied", 
-        description: "Credentials verification failed. Please check your official link."
+        description: error.message || "Credentials verification failed."
       });
     } finally {
       setIsLoggingIn(false);
