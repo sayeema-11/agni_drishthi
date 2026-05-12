@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -57,6 +56,7 @@ export default function Dashboard() {
   const [zoneData, setZoneData] = useState<any>(null);
   const [analysis, setAnalysis] = useState<any>(null);
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
+  const [loadingIntel, setLoadingIntel] = useState(false);
   const [currentTime, setCurrentTime] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [externalResults, setExternalResults] = useState<any[]>([]);
@@ -129,66 +129,65 @@ export default function Dashboard() {
     return [...local, ...externalResults];
   }, [searchQuery, fuse, externalResults]);
 
-  const handleLocationSelect = async (loc: any) => {
-    if (loc.isExternal) {
-      setSelectedZone({ 
-        id: loc.id, 
-        name: loc.name, 
-        lat: loc.lat, 
-        lng: loc.lng, 
-        state: loc.fullName.split(',').slice(-3).join(','),
-        type: 'Point of Interest'
+  const fetchLiveIntel = async (lat: number, lng: number, name: string) => {
+    setLoadingIntel(true);
+    try {
+      const res = await fetch(`/api/intel?lat=${lat}&lng=${lng}`);
+      const data = await res.json();
+      setZoneData({
+        ...data,
+        zone: { name, lat, lng }
       });
-      setZoneData(null);
-      setAnalysis(null);
-    } else {
-      setSelectedZone(loc);
-      setAnalysis(null);
-      try {
-        const res = await fetch(`/api/zones/${loc.id}/data`);
-        const data = await res.json();
-        setZoneData(data);
-      } catch (e) {
-        console.error("Intelligence Link Failure:", e);
-      }
+    } catch (e) {
+      console.error("Intel fetch failed:", e);
+      toast({ variant: "destructive", title: "Intel Link Down", description: "Failed to synchronize live environment data." });
+    } finally {
+      setLoadingIntel(false);
     }
+  };
+
+  const handleLocationSelect = async (loc: any) => {
+    setSelectedZone(loc);
+    setAnalysis(null);
+    setZoneData(null);
     setSearchQuery("");
     setExternalResults([]);
     setShowLeftSidebar(false);
+    
+    // Fetch live intelligence for the selected location (forest or external)
+    await fetchLiveIntel(loc.lat, loc.lng, loc.name);
   };
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (combinedResults.length > 0) {
       handleLocationSelect(combinedResults[0]);
-    } else if (searchQuery.length > 0) {
-      toast({ title: "Grid Search", description: "Executing global lookup for match..." });
     }
   };
 
   const generateAIAlert = async () => {
-    if (!selectedZone) return;
+    if (!selectedZone || !zoneData) {
+      toast({ title: "Grid Sync Required", description: "Waiting for live environment telemetry..." });
+      return;
+    }
+    
     setLoadingAnalysis(true);
     try {
-      const payload = zoneData ? {
+      const payload = {
         name: zoneData.zone.name,
-        state: zoneData.zone.state,
+        state: selectedZone.state || 'Local Area',
         temp: zoneData.weather.temp,
         humidity: zoneData.weather.humidity,
         wind: zoneData.weather.wind,
         direction: `${zoneData.weather.wind_direction}°`, 
         hotspots: zoneData.nearby_hotspots,
         month: zoneData.current_month
-      } : {
-        name: selectedZone.name,
-        state: selectedZone.state || 'Local Area',
-        temp: 32, humidity: 45, wind: 12, direction: 'NW', hotspots: 0, month: 'Current'
       };
 
       const result = await rangerFireRiskAnalysis(payload);
       setAnalysis(result);
     } catch (e) {
-      toast({ variant: "destructive", title: "AI Error", description: "Interdiction engine timed out." });
+      toast({ variant: "destructive", title: "AI Error", description: "Analysis interdiction failed." });
     } finally {
       setLoadingAnalysis(false);
     }
@@ -209,7 +208,6 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Tactical Universal Search HUD */}
         <div className="absolute top-4 left-0 right-0 z-[60] flex justify-center px-4 pointer-events-none">
           <div className="liquid-glass h-12 rounded-full px-4 md:px-6 flex items-center gap-3 md:gap-4 shadow-2xl max-w-xl w-full pointer-events-auto border-primary/20 bg-black/40 backdrop-blur-2xl">
             <div className="flex items-center gap-2 shrink-0">
@@ -271,19 +269,9 @@ export default function Dashboard() {
             <span className="hidden sm:flex text-white/40 text-[9px] font-bold uppercase tracking-widest items-center gap-2 shrink-0 border-l border-white/10 pl-4">
               <Clock className="w-4 h-4 text-primary" /> {currentTime}
             </span>
-
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="md:hidden h-8 w-8 text-white/40"
-              onClick={() => setShowLeftSidebar(!showLeftSidebar)}
-            >
-              {showLeftSidebar ? <X className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-            </Button>
           </div>
         </div>
 
-        {/* Shortened Left Sidebar */}
         <aside className={cn(
           "absolute top-24 left-4 bottom-36 w-64 md:w-56 z-40 flex flex-col transition-all duration-500 ease-out pointer-events-none",
           showLeftSidebar ? "translate-x-0" : "-translate-x-[calc(100%+24px)] md:translate-x-0"
@@ -340,7 +328,6 @@ export default function Dashboard() {
           </div>
         </aside>
 
-        {/* Selected Zone Intelligence HUD */}
         <aside className={cn(
           "absolute z-40 flex flex-col pointer-events-none transition-all duration-500 ease-in-out",
           selectedZone 
@@ -363,17 +350,28 @@ export default function Dashboard() {
 
                 <ScrollArea className="flex-1 -mx-2 px-2">
                   <div className="space-y-5 pb-6">
-                    {zoneData && (
-                      <div className="grid grid-cols-2 gap-3">
+                    {loadingIntel ? (
+                      <div className="p-8 text-center space-y-4">
+                        <Loader2 className="w-8 h-8 text-primary animate-spin mx-auto" />
+                        <p className="text-[9px] font-bold uppercase tracking-widest text-primary animate-pulse">Synchronizing Environment...</p>
+                      </div>
+                    ) : zoneData ? (
+                      <div className="grid grid-cols-2 gap-3 animate-in fade-in duration-500">
                         <MetricCard icon={<Wind className="w-4 h-4"/>} label="Temp" value={`${zoneData.weather.temp}°C`} />
                         <MetricCard icon={<Droplets className="w-4 h-4"/>} label="Humid" value={`${zoneData.weather.humidity}%`} />
+                        <MetricCard icon={<AlertTriangle className="w-4 h-4"/>} label="Hotspots" value={zoneData.nearby_hotspots} />
+                        <MetricCard icon={<Clock className="w-4 h-4"/>} label="Grid Status" value="ACTIVE" />
+                      </div>
+                    ) : (
+                      <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-2xl text-[9px] font-bold text-destructive uppercase tracking-widest text-center">
+                        Telemetry Interference Detected
                       </div>
                     )}
 
                     <Button 
                       className="w-full bg-primary h-14 rounded-2xl font-bold shadow-2xl gap-3 text-[11px] uppercase tracking-[0.2em]"
                       onClick={generateAIAlert}
-                      disabled={loadingAnalysis}
+                      disabled={loadingAnalysis || !zoneData}
                     >
                       {loadingAnalysis ? <Loader2 className="w-5 h-5 animate-spin" /> : <Shield className="w-5 h-5" />}
                       Risk Analysis
