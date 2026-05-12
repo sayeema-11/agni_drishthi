@@ -34,7 +34,7 @@ const zoneIcon = (color: string) => L.divIcon({
 function SetViewOnSelect({ center }: { center: [number, number] }) {
   const map = useMap();
   useEffect(() => {
-    if (center) {
+    if (center && map) {
       map.flyTo(center, 14, { animate: true, duration: 2 });
     }
   }, [center, map]);
@@ -83,13 +83,10 @@ function LocateControl() {
   );
 }
 
-/**
- * Sub-component to ensure map content only renders when map context is ready.
- * Prevents the 'appendChild' TypeError during Leaflet initialization.
- */
 function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, selectedZoneCenter }: any) {
   const map = useMap();
 
+  // CRITICAL: Prevent appendChild error by returning null if map instance is not yet ready
   if (!map) return null;
 
   return (

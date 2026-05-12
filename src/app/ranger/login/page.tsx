@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
-import { Shield, Lock, Loader2, Cpu } from 'lucide-react';
+import { Shield, Lock, Loader2, Cpu, Wifi } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
@@ -36,7 +36,7 @@ export default function RangerLoginPage() {
       toast({ 
         variant: "destructive", 
         title: "Access Denied", 
-        description: "Official credentials required for grid entry. Connection standby."
+        description: "Credentials verification failed. Please check your official link."
       });
     } finally {
       setIsLoggingIn(false);
@@ -73,9 +73,9 @@ export default function RangerLoginPage() {
         </div>
 
         <div className="flex items-center justify-center gap-2 mb-4">
-          <div className="h-2 w-2 rounded-full animate-pulse bg-primary shadow-[0_0_10px_rgba(255,92,26,0.5)]" />
-          <span className="text-[8px] font-bold uppercase tracking-[0.4em] text-white/30">
-            TACTICAL GRID STANDBY
+          <div className="h-2 w-2 rounded-full bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)]" />
+          <span className="text-[8px] font-bold uppercase tracking-[0.4em] text-green-500">
+            TACTICAL GRID ONLINE
           </span>
         </div>
 
@@ -83,7 +83,7 @@ export default function RangerLoginPage() {
           <div className="flex items-start gap-4">
             <Lock className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <p className="text-[11px] text-white/50 leading-relaxed font-medium">
-              Access requires authorized forest department credentials. Actions are logged within the AGNI-DRISHTI grid for audit monitoring.
+              Access requires authorized forest department credentials. Your session will be monitored within the AGNI-DRISHTI national security grid.
             </p>
           </div>
         </div>
