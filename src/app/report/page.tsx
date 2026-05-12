@@ -247,9 +247,9 @@ export default function ReportPage() {
               <div className="space-y-4">
                 <Label className="text-white/40 font-bold uppercase tracking-[0.2em] text-[9px] md:text-[10px]">{t('report.urgency_label')}</Label>
                 <RadioGroup value={urgency} onValueChange={setUrgency} className="grid grid-cols-3 gap-2 md:gap-3">
-                  <UrgencyItem value="low" color="yellow" label="Smoke Only" />
-                  <UrgencyItem value="medium" color="orange" label="Likely Fire" />
-                  <UrgencyItem value="high" color="red" label="Active Fire" />
+                  <UrgencyItem value="low" color="yellow" label={t('report.urgency_low')} />
+                  <UrgencyItem value="medium" color="orange" label={t('report.urgency_medium')} />
+                  <UrgencyItem value="high" color="red" label={t('report.urgency_high')} />
                 </RadioGroup>
               </div>
 
