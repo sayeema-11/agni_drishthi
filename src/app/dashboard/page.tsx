@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -35,7 +34,7 @@ export default function Dashboard() {
   const searchParams = useSearchParams();
   
   const zonesQuery = useMemoFirebase(() => collection(firestore, 'zones'), [firestore]);
-  const { data: zones } = useCollection(zonesQuery);
+  const { data: zones, loading: zonesLoading } = useCollection(zonesQuery);
 
   const complaintsQuery = useMemoFirebase(() => 
     query(collection(firestore, 'complaints'), orderBy('created_at', 'desc')), 
@@ -52,7 +51,7 @@ export default function Dashboard() {
   const [showLeftSidebar, setShowLeftSidebar] = useState(false);
 
   useEffect(() => {
-    // Ensure grid nodes are seeded and reachable
+    // Proactive grid synchronization
     fetch('/api/zones').catch(err => console.error("Grid Sync Error:", err));
     
     const timer = setInterval(() => setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })), 1000);
@@ -68,15 +67,16 @@ export default function Dashboard() {
   const fuse = useMemo(() => {
     return new Fuse(zones || [], {
       keys: ['name', 'state', 'type'],
-      threshold: 0.4,
-      distance: 100,
-      includeScore: true
+      threshold: 0.5, // Increased permissiveness for fuzzy matching
+      distance: 200,
+      includeScore: true,
+      minMatchCharLength: 2
     });
   }, [zones]);
 
   const filteredZones = useMemo(() => {
-    if (!searchQuery) return [];
-    return fuse.search(searchQuery).map(result => result.item);
+    if (!searchQuery || searchQuery.length < 2) return [];
+    return fuse.search(searchQuery).map(result => result.item).slice(0, 5);
   }, [searchQuery, fuse]);
 
   const handleZoneSelect = async (zone: any) => {
@@ -174,7 +174,7 @@ export default function Dashboard() {
               />
               
               {/* Search Results Dropdown */}
-              {searchQuery && (
+              {searchQuery.length >= 2 && (
                 <div className="absolute top-full left-0 right-0 mt-3 liquid-glass rounded-2xl overflow-hidden shadow-2xl z-[80] border border-white/10 pointer-events-auto animate-in slide-in-from-top-2">
                   <ScrollArea className="max-h-64">
                     {filteredZones.length > 0 ? filteredZones.map((z: any) => (
@@ -191,7 +191,7 @@ export default function Dashboard() {
                       </div>
                     )) : (
                       <div className="p-6 text-center text-white/20 font-bold uppercase text-[9px] tracking-widest">
-                        No forest nodes detected
+                        {zonesLoading ? "Indexing National Grid..." : "No forest nodes detected"}
                       </div>
                     )}
                   </ScrollArea>
