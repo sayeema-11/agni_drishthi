@@ -67,9 +67,10 @@ export default function Dashboard() {
 
   const fuse = useMemo(() => {
     return new Fuse(zones || [], {
-      keys: ['name', 'state'],
+      keys: ['name', 'state', 'type'],
       threshold: 0.4,
       distance: 100,
+      includeScore: true
     });
   }, [zones]);
 
@@ -153,7 +154,7 @@ export default function Dashboard() {
           <div className="liquid-glass h-12 rounded-full px-4 md:px-6 flex items-center gap-3 md:gap-4 shadow-2xl max-w-xl w-full pointer-events-auto border-primary/20 bg-black/40 backdrop-blur-2xl">
             <div className="flex items-center gap-2 shrink-0">
               <span className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest">
-                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" /> {t('grid.scanning')}
+                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" /> {t('grid.sync')}
               </span>
             </div>
 
@@ -168,7 +169,7 @@ export default function Dashboard() {
               <Input 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search forest nodes (e.g. Avalahalli)..." 
+                placeholder="Search India's Forest Grid..." 
                 className="bg-transparent border-none rounded-full pl-10 h-8 text-[11px] focus:ring-0 transition-all w-full placeholder:text-white/20 text-white font-medium focus:bg-white/5"
               />
               
@@ -183,7 +184,10 @@ export default function Dashboard() {
                         onClick={() => handleZoneSelect(z)}
                       >
                         <p className="text-white text-[11px] font-bold uppercase tracking-tight">{z.name}</p>
-                        <p className="text-[8px] text-white/30 uppercase tracking-[0.2em] font-medium">{z.state}</p>
+                        <div className="flex items-center justify-between">
+                          <p className="text-[8px] text-white/30 uppercase tracking-[0.2em] font-medium">{z.state}</p>
+                          <Badge variant="outline" className="text-[6px] py-0 border-white/10 text-white/40">{z.type}</Badge>
+                        </div>
                       </div>
                     )) : (
                       <div className="p-6 text-center text-white/20 font-bold uppercase text-[9px] tracking-widest">
@@ -258,7 +262,10 @@ export default function Dashboard() {
                         onClick={() => handleZoneSelect(z)}
                       >
                         <h3 className="text-[11px] font-bold text-white leading-tight uppercase tracking-tight">{z.name}</h3>
-                        <p className="text-[8px] text-white/30 uppercase tracking-widest mt-1.5 font-medium">{z.state}</p>
+                        <div className="flex justify-between items-center mt-1.5">
+                          <p className="text-[8px] text-white/30 uppercase tracking-widest font-medium">{z.state}</p>
+                          <span className="text-[6px] text-primary/60 font-bold">{z.type}</span>
+                        </div>
                       </div>
                     ))}
                   </div>
