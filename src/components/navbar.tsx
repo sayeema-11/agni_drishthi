@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -40,18 +39,44 @@ export function Navbar() {
   const LanguageSelector = () => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="text-white/40 hover:text-primary transition-all">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="text-white/40 hover:text-primary hover:bg-white/5 transition-colors focus:ring-0 focus:outline-none focus-visible:ring-0"
+        >
           <Languages className="w-5 h-5" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="liquid-glass border-white/5 bg-black/80 backdrop-blur-xl">
-        <DropdownMenuItem onClick={() => setLanguage('en')} className={cn("text-[10px] font-bold uppercase tracking-widest text-white/60 focus:bg-primary/20 focus:text-primary", language === 'en' && "text-primary")}>
+      <DropdownMenuContent 
+        align="end" 
+        sideOffset={8}
+        className="liquid-glass border-white/5 bg-black/90 backdrop-blur-2xl p-1 min-w-[140px] shadow-2xl"
+      >
+        <DropdownMenuItem 
+          onClick={() => setLanguage('en')} 
+          className={cn(
+            "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
+            language === 'en' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
+          )}
+        >
           English
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setLanguage('hi')} className={cn("text-[10px] font-bold uppercase tracking-widest text-white/60 focus:bg-primary/20 focus:text-primary", language === 'hi' && "text-primary")}>
+        <DropdownMenuItem 
+          onClick={() => setLanguage('hi')} 
+          className={cn(
+            "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
+            language === 'hi' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
+          )}
+        >
           हिन्दी (Hindi)
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setLanguage('kn')} className={cn("text-[10px] font-bold uppercase tracking-widest text-white/60 focus:bg-primary/20 focus:text-primary", language === 'kn' && "text-primary")}>
+        <DropdownMenuItem 
+          onClick={() => setLanguage('kn')} 
+          className={cn(
+            "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
+            language === 'kn' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
+          )}
+        >
           ಕನ್ನಡ (Kannada)
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -77,7 +102,7 @@ export function Navbar() {
   );
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-[100] px-4 md:px-6 py-4 glass-panel border-t-0 border-x-0 rounded-none bg-black/40 backdrop-blur-md">
+    <nav className="fixed top-0 left-0 right-0 z-[100] px-4 md:px-6 py-4 bg-black/40 backdrop-blur-md border-b border-white/5">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3 group">
           <div className="relative">
@@ -85,7 +110,7 @@ export function Navbar() {
             <Flame className="text-primary w-7 h-7 md:w-9 md:h-9 relative z-10 group-hover:scale-110 transition-transform duration-500" />
           </div>
           <div className="flex flex-col">
-            <span className="font-headline font-bold text-primary text-lg md:text-2xl tracking-tighter leading-none uppercase tracking-tight">AGNI-DRISHTI</span>
+            <span className="font-headline font-bold text-primary text-lg md:text-2xl tracking-tighter leading-none uppercase">AGNI-DRISHTI</span>
             <span className="text-[8px] md:text-[10px] text-white/40 tracking-[0.4em] font-bold uppercase leading-tight">जंगल की आँख</span>
           </div>
         </Link>
@@ -100,7 +125,7 @@ export function Navbar() {
           
           <div className="hidden sm:flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" />
-            <span className="text-[9px] font-bold text-destructive uppercase tracking-widest hidden lg:inline">LIVE FEED</span>
+            <span className="text-[9px] font-bold text-destructive uppercase tracking-widest hidden lg:inline">LIVE GRID</span>
           </div>
           
           <Button 
