@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -10,10 +9,13 @@ service cloud.firestore {
     
     // Citizen reports: 
     // - Anyone can create a report (public citizen reporting)
-    // - Only authenticated Rangers can read or update reports
+    // - Anyone can read reports (for the public dashboard and alerts feed)
+    // - Only authenticated Rangers can update reports
     match /complaints/{complaintId} {
       allow create: if true;
-      allow read, update: if request.auth != null;
+      allow read: if true;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null;
     }
     
     // Help centres/Contact info: Read-only for all

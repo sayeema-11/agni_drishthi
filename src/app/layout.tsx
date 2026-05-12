@@ -1,9 +1,9 @@
-
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { ChatAssistant } from '@/components/chat-assistant';
+import { FirebaseErrorListener } from '@/components/firebase-error-listener';
 
 export const metadata: Metadata = {
   title: 'AGNI-DRISHTI | जंगल की आँख',
@@ -25,6 +25,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased selection:bg-primary selection:text-white overflow-x-hidden">
         <FirebaseClientProvider>
+          <FirebaseErrorListener />
           {children}
           <ChatAssistant />
           <Toaster />
