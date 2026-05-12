@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -110,10 +109,6 @@ function LocateControl() {
   );
 }
 
-/**
- * MapContent is isolated to prevent appendChild errors.
- * It strictly checks for the map instance and container stability.
- */
 function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, selectedZoneCenter }: any) {
   const map = useMap();
   const [isReady, setIsReady] = useState(false);

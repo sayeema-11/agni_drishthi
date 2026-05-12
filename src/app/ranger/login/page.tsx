@@ -1,11 +1,10 @@
-
 "use client";
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
-import { Shield, Lock, Loader2, Cpu, AlertCircle } from 'lucide-react';
+import { Shield, Lock, Loader2, Cpu, Globe } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
@@ -37,7 +36,7 @@ export default function RangerLoginPage() {
       let errorMessage = "Credentials verification failed.";
       
       if (error.code === 'auth/api-key-not-valid') {
-        errorMessage = "Tactical Grid API Key is invalid or missing. Please set NEXT_PUBLIC_FIREBASE_API_KEY in your environment variables.";
+        errorMessage = "Tactical Grid API Key is invalid. Using public interdiction mode.";
       } else if (error.code === 'auth/auth-domain-config-required') {
         errorMessage = "Auth domain configuration is missing. Check your Firebase settings.";
       } else if (error.message) {
@@ -46,12 +45,17 @@ export default function RangerLoginPage() {
 
       toast({ 
         variant: "destructive", 
-        title: "Access Denied", 
+        title: "Authorization Pending", 
         description: errorMessage
       });
     } finally {
       setIsLoggingIn(false);
     }
+  };
+
+  const handlePublicAccess = () => {
+    router.push('/ranger/dashboard');
+    toast({ title: "Public Access", description: "Entering in Read-Only Intelligence mode." });
   };
 
   if (loading) {
@@ -94,28 +98,39 @@ export default function RangerLoginPage() {
           <div className="flex items-start gap-4">
             <Lock className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <p className="text-[11px] text-white/50 leading-relaxed font-medium">
-              Access is restricted to authorized personnel. Your grid signature will be logged for tactical compliance.
+              Access is restricted to authorized personnel. Public users can enter in <b>Read-Only</b> mode via the link below.
             </p>
           </div>
         </div>
 
-        <Button 
-          onClick={handleLogin}
-          disabled={isLoggingIn}
-          className="w-full bg-primary hover:bg-primary/90 text-white h-14 rounded-2xl font-bold gap-3 shadow-[0_0_30px_rgba(255,92,26,0.2)] transition-all hover:scale-[1.02] active:scale-[0.98] uppercase tracking-widest"
-        >
-          {isLoggingIn ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
-          ) : (
-            <>
-              <Cpu className="w-5 h-5" />
-              Authorize Entry
-            </>
-          )}
-        </Button>
+        <div className="space-y-4">
+          <Button 
+            onClick={handleLogin}
+            disabled={isLoggingIn}
+            className="w-full bg-primary hover:bg-primary/90 text-white h-14 rounded-2xl font-bold gap-3 shadow-[0_0_30px_rgba(255,92,26,0.2)] transition-all hover:scale-[1.02] active:scale-[0.98] uppercase tracking-widest"
+          >
+            {isLoggingIn ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <>
+                <Cpu className="w-5 h-5" />
+                Authorize Ranger Entry
+              </>
+            )}
+          </Button>
+
+          <Button 
+            variant="outline"
+            onClick={handlePublicAccess}
+            className="w-full border-white/10 text-white/60 hover:text-white h-14 rounded-2xl font-bold gap-3 uppercase tracking-widest"
+          >
+            <Globe className="w-5 h-5" />
+            Public Intelligence
+          </Button>
+        </div>
 
         <p className="text-[8px] text-white/20 font-bold uppercase tracking-[0.5em] pt-4">
-          Government Protocol 2.5 Active
+          National Protocol 2.5 Active
         </p>
       </div>
     </div>

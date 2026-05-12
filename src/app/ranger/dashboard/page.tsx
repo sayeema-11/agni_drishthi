@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -12,7 +11,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
   Shield, AlertCircle, MapPin, Clock, CheckCircle2, 
   Truck, Radio, User, Image as ImageIcon, ExternalLink,
-  Loader2, Filter, Bell, Navigation
+  Loader2, Filter, Bell, Lock
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -34,12 +33,6 @@ export default function RangerDashboard() {
   const { data: complaints, loading: dataLoading } = useCollection(complaintsQuery);
 
   useEffect(() => {
-    if (!user && !authLoading) {
-      router.push('/ranger/login');
-    }
-  }, [user, authLoading, router]);
-
-  useEffect(() => {
     if (!firestore) return;
     const q = query(collection(firestore, 'complaints'), orderBy('created_at', 'desc'), limit(1));
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -57,6 +50,15 @@ export default function RangerDashboard() {
   }, [firestore, dataLoading, toast]);
 
   const updateStatus = async (reportId: string, status: string) => {
+    if (!user) {
+      toast({ 
+        variant: "destructive", 
+        title: "Action Denied", 
+        description: "Official credentials required for grid interdiction." 
+      });
+      return;
+    }
+
     try {
       await updateDoc(doc(firestore, 'complaints', reportId), { status });
       toast({ title: "Command Updated", description: `Incident set to: ${status.toUpperCase()}` });
@@ -86,19 +88,17 @@ export default function RangerDashboard() {
         <aside className="w-96 flex flex-col gap-6">
           <header className="flex items-center justify-between">
             <div className="space-y-1">
-              <h2 className="text-2xl font-headline font-bold text-white tracking-tight">Live SITREPs</h2>
+              <h2 className="text-2xl font-headline font-bold text-white tracking-tight uppercase">Live SITREPs</h2>
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" />
                 <span className="text-[9px] font-bold text-destructive uppercase tracking-[0.2em]">Active Interdiction</span>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="icon" className="liquid-glass border-white/5 h-8 w-8 text-white/40"><Filter className="w-4 h-4" /></Button>
-              <Button variant="outline" size="icon" className="liquid-glass border-white/5 h-8 w-8 text-white/40 relative">
-                <Bell className="w-4 h-4" />
-                <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full animate-ping" />
-              </Button>
-            </div>
+            {!user && (
+              <Badge variant="outline" className="border-primary/40 text-primary bg-primary/5 text-[8px] font-bold uppercase tracking-widest px-3">
+                Read-Only
+              </Badge>
+            )}
           </header>
 
           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
@@ -144,7 +144,7 @@ export default function RangerDashboard() {
                     </Badge>
                     <span className="text-[10px] text-white/20 font-bold uppercase tracking-[0.2em]">ID: {selectedReport.id.slice(0, 8)}</span>
                   </div>
-                  <h1 className="text-4xl font-headline font-bold text-white tracking-tighter leading-tight max-w-2xl">
+                  <h1 className="text-4xl font-headline font-bold text-white tracking-tighter leading-tight max-w-2xl uppercase">
                     {selectedReport.description}
                   </h1>
                 </div>
@@ -152,14 +152,14 @@ export default function RangerDashboard() {
                 <div className="flex gap-3">
                   <Button 
                     variant="outline" 
-                    className="liquid-glass border-white/5 text-white/60 font-bold rounded-2xl h-12 px-6 gap-2"
+                    className="liquid-glass border-white/5 text-white/60 font-bold rounded-2xl h-12 px-6 gap-2 hover:bg-white/10"
                     onClick={() => updateStatus(selectedReport.id, 'dispatched')}
                   >
                     <Truck className="w-4 h-4 text-accent" /> Dispatch
                   </Button>
                   <Button 
                     variant="outline" 
-                    className="bg-green-500/20 border-green-500/30 text-green-500 font-bold rounded-2xl h-12 px-6 gap-2"
+                    className="bg-green-500/20 border-green-500/30 text-green-500 font-bold rounded-2xl h-12 px-6 gap-2 hover:bg-green-500 hover:text-white transition-all"
                     onClick={() => updateStatus(selectedReport.id, 'resolved')}
                   >
                     <CheckCircle2 className="w-4 h-4" /> Resolve
@@ -213,6 +213,16 @@ export default function RangerDashboard() {
                       desc={format(selectedReport.created_at?.toDate() || new Date(), 'MMM dd, yyyy')}
                     />
                   </div>
+
+                  {!user && (
+                    <div className="p-6 bg-primary/10 border border-primary/20 rounded-3xl flex items-center gap-4 animate-in fade-in slide-in-from-top-2">
+                      <Lock className="w-6 h-6 text-primary shrink-0" />
+                      <div>
+                        <p className="text-[11px] font-bold text-white uppercase tracking-tight">Public Intelligence Mode</p>
+                        <p className="text-[9px] text-white/40 uppercase tracking-widest leading-relaxed">Login as a Ranger to initiate grid interdiction and dispatch ground teams.</p>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="liquid-glass p-8 rounded-[2.5rem] border-white/5 space-y-6 bg-primary/5">
                     <div className="flex items-center justify-between">
@@ -313,7 +323,7 @@ function IntelligenceCard({ icon, label, value, desc }: { icon: any; label: stri
         </div>
         <div className="flex-1">
           <p className="text-[8px] text-white/40 font-bold uppercase tracking-[0.2em]">{label}</p>
-          <p className="text-base font-headline font-bold text-white tracking-tight truncate">{value}</p>
+          <p className="text-base font-headline font-bold text-white tracking-tight truncate uppercase">{value}</p>
         </div>
       </div>
       <p className="text-[8px] text-white/20 font-bold uppercase tracking-widest">{desc}</p>
