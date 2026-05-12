@@ -39,14 +39,14 @@ const translations: Record<Language, Record<string, string>> = {
     'report.success_desc': 'Your GPS-tagged information has been verified by AI and routed to the nearest Forest Range Officer.',
     'assistant.name': 'AGNI TACTICAL',
     'assistant.status': 'Ready for Interdiction',
-    'grid.scanning': 'Scanning Grid...',
-    'grid.sync': 'Live Link Active',
+    'grid.scanning': 'Syncing...',
+    'grid.sync': 'Live Link',
   },
   hi: {
     'nav.home': 'होम',
     'nav.grid': 'सामरिक ग्रिड',
     'nav.report': 'धुएं की रिपोर्ट',
-    'nav.alerts': 'लाइವ अलर्ट',
+    'nav.alerts': 'लाइव अलर्ट',
     'nav.about': 'परिचय',
     'nav.ranger_login': 'रेंजर लॉगिन',
     'nav.ranger_command': 'रेंजर कमांड',
@@ -62,13 +62,13 @@ const translations: Record<Language, Record<string, string>> = {
     'report.gps_label': 'जीपीएस स्थिति',
     'report.gps_locked': 'LOCKED',
     'report.photo_label': 'फोटो जोड़ें',
-    'report.submit': 'सिट्रेप शुरू करें',
+    'report.submit': 'सिट्रेಪ शुरू करें',
     'report.success_title': 'जंगल रक्षित!',
     'report.success_desc': 'आपकी जीपीएस-टैग की गई जानकारी एआई द्वारा सत्यापित की गई है और निकटतम वन रेंज अधिकारी को भेज दी गई है।',
     'assistant.name': 'अग्नि सामरिक',
     'assistant.status': 'हस्तक्षेप के लिए तैयार',
-    'grid.scanning': 'ग्रिड स्कैनिंग...',
-    'grid.sync': 'लाइव लिंक सक्रिय',
+    'grid.scanning': 'सिंक हो रहा है...',
+    'grid.sync': 'लाइव लिंक',
   },
   kn: {
     'nav.home': 'ಮನೆ',
@@ -95,8 +95,8 @@ const translations: Record<Language, Record<string, string>> = {
     'report.success_desc': 'ನಿಮ್ಮ ಜಿಪಿಎಸ್-ಟ್ಯಾಗ್ ಮಾಡಲಾದ ಮಾಹಿತಿಯನ್ನು AI ನಿಂದ ಪರಿಶೀಲಿಸಲಾಗಿದೆ ಮತ್ತು ಹತ್ತಿರದ ಅರಣ್ಯ ಶ್ರೇಣಿ ಅಧಿಕಾರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ.',
     'assistant.name': 'ಅಗ್ನಿ ಟ್ಯಾಕ್ಟಿಕಲ್',
     'assistant.status': 'ಮಧ್ಯಸ್ಥಿಕೆಗೆ ಸಿದ್ಧವಾಗಿದೆ',
-    'grid.scanning': 'ಗ್ರಿಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಲಾಗುತ್ತಿದೆ...',
-    'grid.sync': 'ಲೈವ್ ಲಿಂಕ್ ಸಕ್ರಿಯವಾಗಿದೆ',
+    'grid.scanning': 'ಸಿಂಕ್ ಆಗುತ್ತಿದೆ...',
+    'grid.sync': 'ಲೈವ್ ಲಿಂಕ್',
   }
 };
 
@@ -115,7 +115,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     localStorage.setItem('agni_lang', lang);
   };
 
-  const t = (key: string) => translations[language][key] || translations['en'][key] || key;
+  const t = (key: string) => translations[language]?.[key] || translations['en']?.[key] || key;
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage: changeLanguage, t }}>

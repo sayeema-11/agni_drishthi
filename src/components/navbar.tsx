@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useState } from 'react';
-import { useLanguage, type Language } from '@/components/language-provider';
+import { useLanguage } from '@/components/language-provider';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -38,134 +38,63 @@ export function Navbar() {
   ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-[100] px-4 md:px-6 py-4 bg-black/60 backdrop-blur-xl border-b border-white/5">
+    <nav className="fixed top-0 left-0 right-0 z-[100] px-4 md:px-6 py-3 bg-black/60 backdrop-blur-xl border-b border-white/5">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3 group">
-          <div className="relative">
-            <div className="absolute inset-0 bg-primary/20 blur-xl group-hover:bg-primary/40 transition-all rounded-full" />
-            <Flame className="text-primary w-7 h-7 md:w-9 md:h-9 relative z-10 group-hover:scale-110 transition-transform duration-500" />
-          </div>
+          <Flame className="text-primary w-6 h-6 md:w-8 md:h-8 transition-transform group-hover:scale-110" />
           <div className="flex flex-col">
-            <span className="font-headline font-bold text-primary text-lg md:text-2xl tracking-tighter leading-none uppercase">AGNI-DRISHTI</span>
-            <span className="text-[8px] md:text-[10px] text-white/40 tracking-[0.4em] font-bold uppercase leading-tight">जंगल की आँख</span>
+            <span className="font-headline font-bold text-primary text-sm md:text-xl tracking-tighter leading-none uppercase">AGNI-DRISHTI</span>
+            <span className="text-[6px] md:text-[8px] text-white/40 tracking-[0.3em] font-bold uppercase leading-tight">जंगल की आँख</span>
           </div>
         </Link>
 
-        {/* Desktop Navigation */}
-        <div className="hidden md:flex items-center gap-8">
-          <div className="flex items-center gap-8">
-            {navLinks.map((link) => (
-              <Link 
-                key={link.href} 
-                href={link.href} 
-                className={cn(
-                  "hover:text-primary transition-all relative py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/60",
-                  pathname === link.href && "text-white after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
+        <div className="hidden md:flex items-center gap-6">
+          {navLinks.map((link) => (
+            <Link 
+              key={link.href} 
+              href={link.href} 
+              className={cn(
+                "hover:text-primary transition-all text-[9px] font-bold uppercase tracking-[0.2em] text-white/60",
+                pathname === link.href && "text-white border-b border-primary"
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
         </div>
 
-        <div className="flex items-center gap-3 md:gap-6">
-          {/* Language Selector */}
+        <div className="flex items-center gap-2 md:gap-4">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="text-white/40 hover:text-primary hover:bg-white/5 transition-colors focus:ring-0 focus:outline-none"
-              >
-                <Languages className="w-5 h-5" />
+              <Button variant="ghost" size="icon" className="text-white/40 hover:text-primary h-8 w-8">
+                <Languages className="w-4 h-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent 
-              align="end" 
-              className="bg-[#0a0f0a]/95 backdrop-blur-2xl border-white/10 p-1 min-w-[140px] shadow-2xl rounded-2xl"
-            >
-              <DropdownMenuItem 
-                onClick={() => setLanguage('en')} 
-                className={cn(
-                  "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
-                  language === 'en' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
-                )}
-              >
-                English
-              </DropdownMenuItem>
-              <DropdownMenuItem 
-                onClick={() => setLanguage('hi')} 
-                className={cn(
-                  "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
-                  language === 'hi' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
-                )}
-              >
-                हिन्दी (Hindi)
-              </DropdownMenuItem>
-              <DropdownMenuItem 
-                onClick={() => setLanguage('kn')} 
-                className={cn(
-                  "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
-                  language === 'kn' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
-                )}
-              >
-                ಕನ್ನಡ (Kannada)
-              </DropdownMenuItem>
+            <DropdownMenuContent align="end" className="bg-[#0a0f0a] border-white/10 rounded-xl shadow-2xl">
+              <DropdownMenuItem onClick={() => setLanguage('en')} className={cn("text-[9px] font-bold uppercase tracking-widest cursor-pointer", language === 'en' && "text-primary")}>English</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setLanguage('hi')} className={cn("text-[9px] font-bold uppercase tracking-widest cursor-pointer", language === 'hi' && "text-primary")}>हिन्दी</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setLanguage('kn')} className={cn("text-[9px] font-bold uppercase tracking-widest cursor-pointer", language === 'kn' && "text-primary")}>ಕನ್ನಡ</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           
-          <div className="hidden sm:flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" />
-            <span className="text-[9px] font-bold text-destructive uppercase tracking-widest hidden lg:inline">LIVE GRID</span>
-          </div>
-          
-          <Button 
-            variant="outline" 
-            className={cn(
-              "border-primary/50 text-primary hover:bg-primary hover:text-white rounded-full font-bold px-4 md:px-6 h-8 md:h-9 transition-all text-[9px] uppercase tracking-[0.2em] gap-2",
-              user && "bg-primary/10 border-primary"
-            )} 
-            asChild
-          >
+          <Button variant="outline" className="border-primary/50 text-primary hover:bg-primary hover:text-white rounded-full font-bold px-4 h-8 transition-all text-[8px] uppercase tracking-widest gap-2" asChild>
             <Link href={user ? "/ranger/dashboard" : "/ranger/login"}>
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">{user ? t('nav.ranger_command') : t('nav.ranger_login')}</span>
-              {!user && <span className="xs:hidden">Login</span>}
+              <ShieldCheck className="w-3 h-3" />
+              <span className="hidden sm:inline">{user ? t('nav.ranger_command') : t('nav.ranger_login')}</span>
             </Link>
           </Button>
 
-          {/* Mobile Menu */}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden text-white hover:bg-white/5">
-                <Menu className="w-6 h-6" />
+              <Button variant="ghost" size="icon" className="md:hidden text-white h-8 w-8">
+                <Menu className="w-5 h-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="bg-[#0a0f0a]/95 border-white/10 text-white p-0">
-              <SheetHeader className="p-6 text-left border-b border-white/5">
-                <SheetTitle className="text-primary font-headline font-bold tracking-tighter uppercase">Command Hub</SheetTitle>
-              </SheetHeader>
-              <div className="flex flex-col p-6 gap-6">
+            <SheetContent side="right" className="bg-[#0a0f0a] border-white/10 text-white">
+              <div className="flex flex-col gap-6 pt-10">
                 {navLinks.map((link) => (
-                  <Link 
-                    key={link.href} 
-                    href={link.href}
-                    onClick={() => setOpen(false)}
-                    className={cn(
-                      "text-xl font-headline font-bold uppercase tracking-tight transition-colors",
-                      pathname === link.href ? "text-primary" : "text-white/60 hover:text-white"
-                    )}
-                  >
-                    {link.label}
-                  </Link>
+                  <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className="text-xl font-headline font-bold uppercase tracking-tight">{link.label}</Link>
                 ))}
-                <div className="mt-8 pt-8 border-t border-white/5 space-y-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
-                    <span className="text-[10px] font-bold text-destructive uppercase tracking-widest">Live Telemetry Active</span>
-                  </div>
-                </div>
               </div>
             </SheetContent>
           </Sheet>

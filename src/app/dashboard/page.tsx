@@ -14,7 +14,7 @@ import { useSearchParams } from 'next/navigation';
 import { 
   Wind, Droplets, Thermometer, AlertTriangle, 
   Loader2, Map as MapIcon, Shield, 
-  Navigation, Clock, X, Search, Sparkles, ChevronRight, ChevronLeft
+  Navigation, Clock, X, Search, Sparkles, ChevronRight
 } from 'lucide-react';
 import { rangerFireRiskAnalysis } from '@/ai/flows/ranger-fire-risk-analysis';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -49,7 +49,6 @@ export default function Dashboard() {
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
   const [currentTime, setCurrentTime] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  
   const [showLeftSidebar, setShowLeftSidebar] = useState(false);
 
   useEffect(() => {
@@ -66,7 +65,7 @@ export default function Dashboard() {
 
   const fuse = useMemo(() => {
     return new Fuse(zones, {
-      keys: ['name', 'state', 'type'],
+      keys: ['name', 'state'],
       threshold: 0.35,
     });
   }, [zones]);
@@ -139,15 +138,12 @@ export default function Dashboard() {
           />
         </div>
 
+        {/* Shortened Top HUD bar */}
         <div className="absolute top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
-          <div className="liquid-glass h-10 rounded-full px-4 md:px-5 flex items-center gap-3 md:gap-4 shadow-2xl max-w-2xl w-full pointer-events-auto">
+          <div className="liquid-glass h-10 rounded-full px-4 md:px-5 flex items-center gap-3 md:gap-4 shadow-2xl max-w-xl w-full pointer-events-auto">
             <div className="flex items-center gap-2 md:gap-3 shrink-0">
               <span className="flex items-center gap-1.5 text-primary font-bold text-[8px] uppercase tracking-[0.2em]">
-                <span className="w-1 h-1 rounded-full bg-primary animate-pulse" /> GRID
-              </span>
-              <div className="hidden xs:block h-2.5 w-px bg-white/10" />
-              <span className="hidden xs:flex text-white/40 text-[8px] font-bold uppercase tracking-widest items-center gap-1">
-                <Clock className="w-3 h-3" /> {currentTime}
+                <span className="w-1 h-1 rounded-full bg-primary animate-pulse" /> {t('grid.scanning')}
               </span>
             </div>
 
@@ -156,7 +152,7 @@ export default function Dashboard() {
               <Input 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Intelligence Nodes..." 
+                placeholder="Search Nodes..." 
                 className="bg-transparent border-none rounded-full pl-8 h-7 text-[10px] focus:ring-0 transition-all w-full placeholder:text-white/10 text-white font-medium"
               />
               {searchQuery && (
@@ -172,6 +168,10 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
+
+            <span className="hidden xs:flex text-white/40 text-[8px] font-bold uppercase tracking-widest items-center gap-1 shrink-0">
+              <Clock className="w-3 h-3" /> {currentTime}
+            </span>
 
             <Button 
               variant="ghost" 
@@ -205,14 +205,13 @@ export default function Dashboard() {
                       )}>
                         <div className="flex justify-between items-start mb-1">
                           <span className="text-[6px] font-bold uppercase tracking-widest text-white/30">{c.source}</span>
-                          <span className={cn("text-[6px] font-bold uppercase", c.status === 'resolved' ? 'text-green-400' : 'text-primary')}>{c.status}</span>
                         </div>
                         <h3 className="text-[10px] font-bold text-white line-clamp-1 uppercase tracking-tight">{c.description}</h3>
                       </div>
                     )) : (
-                      <div className="text-center py-20">
+                      <div className="text-center py-20 opacity-20">
                         <Loader2 className="w-6 h-6 mx-auto mb-3 text-primary animate-spin" />
-                        <p className="text-[8px] font-bold uppercase tracking-widest text-white/30">{t('grid.scanning')}</p>
+                        <p className="text-[8px] font-bold uppercase tracking-widest text-white/30">Standby</p>
                       </div>
                     )}
                   </div>
@@ -289,16 +288,6 @@ export default function Dashboard() {
                           <p className="text-[11px] text-white/50 leading-relaxed italic">
                             {analysis.primary_factors}
                           </p>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div className="bg-white/5 p-2 rounded-2xl border border-white/5 text-center">
-                              <p className="text-[7px] text-white/20 uppercase tracking-widest mb-1">Spread</p>
-                              <p className="text-[11px] font-bold text-white flex justify-center items-center gap-1"><Navigation className="w-3 h-3 text-primary" /> {analysis.spread_direction}</p>
-                            </div>
-                            <div className="bg-white/5 p-2 rounded-2xl border border-white/5 text-center">
-                              <p className="text-[7px] text-white/20 uppercase tracking-widest mb-1">Radius</p>
-                              <p className="text-[11px] font-bold text-white">{analysis.spread_radius_km} km</p>
-                            </div>
-                          </div>
                         </div>
                       )}
                     </div>
@@ -306,7 +295,7 @@ export default function Dashboard() {
                 ) : (
                   <div className="flex flex-col items-center justify-center flex-1 space-y-4 opacity-20">
                     <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                    <p className="text-[9px] text-white/50 uppercase tracking-[0.4em]">{t('grid.scanning')}</p>
+                    <p className="text-[9px] text-white/50 uppercase tracking-[0.4em]">Linking...</p>
                   </div>
                 )}
               </div>
@@ -316,7 +305,7 @@ export default function Dashboard() {
                   <Sparkles className="w-4 h-4 text-primary animate-pulse" />
                 </div>
                 <div>
-                  <h3 className="text-[8px] font-bold text-white uppercase tracking-widest">{t('grid.sync')}</h3>
+                  <h3 className="text-[8px] font-bold text-white uppercase tracking-widest">GRID SYNC</h3>
                   <p className="text-[7px] text-white/40 uppercase">Node Standby</p>
                 </div>
               </div>

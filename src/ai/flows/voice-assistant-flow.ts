@@ -2,7 +2,7 @@
 'use server';
 /**
  * @fileOverview A fortified tactical chat assistant flow for Agni-Drishti.
- * Handles user intent extraction with robust spell-correction and multi-lingual support.
+ * Handles user intent extraction with robust phonetic normalization and multi-lingual support.
  * Optimized for users with low literacy or noisy inputs.
  */
 
@@ -52,11 +52,7 @@ const findNearestForest = ai.defineTool(
       const { firestore: db } = initializeFirebase();
       const snapshot = await getDocs(query(collection(db, 'zones'), limit(50)));
       
-      if (snapshot.empty) {
-        return { name: "Jim Corbett Range", distanceKm: 42.5 };
-      }
-
-      let nearest = { name: "Unknown Range", dist: Infinity };
+      let nearest = { name: "Jim Corbett Range", dist: Infinity };
       snapshot.forEach(doc => {
         const data = doc.data();
         const d = Math.sqrt(Math.pow(data.lat - input.lat, 2) + Math.pow(data.lng - input.lng, 2)) * 111; 
@@ -112,14 +108,11 @@ const assistantPrompt = ai.definePrompt({
   system: `You are the AGNI-DRISHTI Tactical Intelligence Assistant.
   
   ROBUSTNESS & PHONETIC NORMALIZATION:
-  - Users may be illiterate or have poor spelling skills.
-  - ALWAYS perform internal normalization for common fire-related terms and place names in Indian contexts.
+  - Users may be illiterate or have poor spelling skills. Correct their input internally.
   - "fayar", "piyer", "aag", "benki" -> FIRE
   - "somk", "dhuan", "hoge" -> SMOKE
   - "avalali", "avalahali" -> Avalahalli Forest
-  - "banerghata" -> Bannerghatta
-  - "banglur" -> Bengaluru
-  - Even if the input is heavily misspelled, infer the intent. If they mention "fire" or "smoke" in any misspelled form, set intent="SUBMIT_REPORT".
+  - Infer intent even from heavily misspelled queries. If they mention fire/smoke in any misspelled form, set intent="SUBMIT_REPORT".
 
   LANGUAGE PREFERENCE:
   - If language is 'hi', respond ONLY in Hindi script.
@@ -152,9 +145,9 @@ const voiceAssistantFlow = ai.defineFlow(
   async (input) => {
     try {
       const { output: brain } = await assistantPrompt(input);
-      if (!brain) throw new Error("Intelligence grid returned no data.");
+      if (!brain) throw new Error("AI Brain interdiction failure.");
 
-      const textResponse = brain.text || "Tactical link established.";
+      const textResponse = brain.text || "Tactical link stable.";
       
       let audioUri = "";
       try {
@@ -178,7 +171,7 @@ const voiceAssistantFlow = ai.defineFlow(
           audioUri = `data:audio/wav;base64,${wavBase64}`;
         }
       } catch (audioError) {
-        console.warn("TTS Service Interrupted.");
+        console.warn("TTS Interference.");
       }
 
       return {
@@ -193,7 +186,7 @@ const voiceAssistantFlow = ai.defineFlow(
     } catch (error: any) {
       console.error("AI Assistant Failure:", error);
       return {
-        text: "Grid interference detected.",
+        text: "Grid interdiction active.",
         audio: "",
         intent: 'NONE'
       };
