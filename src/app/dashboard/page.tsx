@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -27,6 +26,16 @@ const MapClient = dynamic(() => import('@/components/dashboard/map-client'), {
   ssr: false,
   loading: () => <div className="w-full h-full bg-[#0a0f0a] flex items-center justify-center"><Loader2 className="w-10 h-10 text-primary animate-spin" /></div>
 });
+
+const getTypeBadgeStyles = (type: string) => {
+  switch (type) {
+    case 'Tiger Reserve': return 'bg-[#FF4500]/20 text-[#FF4500] border-[#FF4500]/30';
+    case 'National Park': return 'bg-[#228B22]/20 text-[#228B22] border-[#228B22]/30';
+    case 'Biosphere Reserve': return 'bg-[#008080]/20 text-[#008080] border-[#008080]/30';
+    case 'Wildlife Sanctuary': return 'bg-[#DAA520]/20 text-[#DAA520] border-[#DAA520]/30';
+    default: return 'bg-white/5 text-white/40 border-white/10';
+  }
+};
 
 export default function Dashboard() {
   const { toast } = useToast();
@@ -105,7 +114,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (searchQuery.length >= 3) {
+      if (searchQuery.length >= 2) {
         searchGlobal(searchQuery);
       } else {
         setExternalResults([]);
@@ -151,8 +160,8 @@ export default function Dashboard() {
     if (e) e.preventDefault();
     if (combinedResults.length > 0) {
       handleLocationSelect(combinedResults[0]);
-    } else {
-      toast({ title: "Grid Search", description: "No location matched your query." });
+    } else if (searchQuery.length > 0) {
+      toast({ title: "Grid Search", description: "Executing global lookup for match..." });
     }
   };
 
@@ -199,6 +208,7 @@ export default function Dashboard() {
           />
         </div>
 
+        {/* Tactical Universal Search HUD */}
         <div className="absolute top-4 left-0 right-0 z-[60] flex justify-center px-4 pointer-events-none">
           <div className="liquid-glass h-12 rounded-full px-4 md:px-6 flex items-center gap-3 md:gap-4 shadow-2xl max-w-xl w-full pointer-events-auto border-primary/20 bg-black/40 backdrop-blur-2xl">
             <div className="flex items-center gap-2 shrink-0">
@@ -207,7 +217,7 @@ export default function Dashboard() {
               </span>
             </div>
 
-            <form onSubmit={handleSearchSubmit} className="flex-1 relative group flex items-center gap-2 pointer-events-auto">
+            <form onSubmit={handleSearchSubmit} className="flex-1 relative flex items-center gap-2 pointer-events-auto z-[70]">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
                 <Input 
@@ -242,7 +252,9 @@ export default function Dashboard() {
                         </div>
                         <div className="flex items-center justify-between">
                           <p className="text-[8px] text-white/30 uppercase tracking-[0.2em] font-medium line-clamp-1">{z.isExternal ? z.fullName : z.state}</p>
-                          <Badge variant="outline" className="text-[6px] py-0 border-white/10 text-white/40">{z.type}</Badge>
+                          <Badge variant="outline" className={cn("text-[6px] py-0 px-2 font-bold uppercase border", getTypeBadgeStyles(z.type))}>
+                            {z.type}
+                          </Badge>
                         </div>
                       </div>
                     )) : (
@@ -270,6 +282,7 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Shortened Left Sidebar */}
         <aside className={cn(
           "absolute top-24 left-4 bottom-36 w-64 md:w-56 z-40 flex flex-col transition-all duration-500 ease-out pointer-events-none",
           showLeftSidebar ? "translate-x-0" : "-translate-x-[calc(100%+24px)] md:translate-x-0"
@@ -314,6 +327,9 @@ export default function Dashboard() {
                         onClick={() => handleLocationSelect(z)}
                       >
                         <h3 className="text-[11px] font-bold text-white leading-tight uppercase tracking-tight">{z.name}</h3>
+                        <Badge variant="outline" className={cn("text-[6px] py-0 px-2 mt-1 border", getTypeBadgeStyles(z.type))}>
+                          {z.type}
+                        </Badge>
                       </div>
                     ))}
                   </div>
@@ -323,6 +339,7 @@ export default function Dashboard() {
           </div>
         </aside>
 
+        {/* Selected Zone Intelligence HUD */}
         <aside className={cn(
           "absolute z-40 flex flex-col pointer-events-none transition-all duration-500 ease-in-out",
           selectedZone 
@@ -336,6 +353,9 @@ export default function Dashboard() {
                   <div className="space-y-1.5">
                     <Badge className="bg-primary/20 text-primary border-none text-[8px] px-4 py-1 font-bold tracking-[0.2em] rounded-full uppercase">Tactical Link</Badge>
                     <h2 className="text-xl md:text-2xl font-headline font-bold text-white tracking-tighter leading-none uppercase">{selectedZone.name}</h2>
+                    <Badge variant="outline" className={cn("text-[7px] py-0 px-3 font-bold border", getTypeBadgeStyles(selectedZone.type))}>
+                      {selectedZone.type}
+                    </Badge>
                   </div>
                   <Button variant="ghost" size="icon" className="text-white/20 hover:text-white" onClick={() => setSelectedZone(null)}><X className="w-5 h-5" /></Button>
                 </header>

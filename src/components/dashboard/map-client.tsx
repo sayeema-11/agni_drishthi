@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -21,6 +20,19 @@ const userIcon = L.divIcon({
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 });
+
+/**
+ * Tactical color palette for highlighting different forest types.
+ */
+const getZoneColor = (type: string) => {
+  switch (type) {
+    case 'Tiger Reserve': return '#FF4500'; // Lava Red
+    case 'National Park': return '#228B22'; // Emerald Green
+    case 'Biosphere Reserve': return '#008080'; // Cyber Teal
+    case 'Wildlife Sanctuary': return '#DAA520'; // Goldenrod
+    default: return '#FF5C1A'; // Agni Orange
+  }
+};
 
 const zoneIcon = (color: string) => L.divIcon({
   html: `<div class="w-8 h-8 rounded-full border-4 border-white/20 shadow-2xl flex items-center justify-center transition-all hover:scale-125" style="background-color: ${color}; box-shadow: 0 0 20px ${color}80">
@@ -127,7 +139,7 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
         <Marker 
           key={zone.id}
           position={[zone.lat, zone.lng]}
-          icon={zoneIcon('#FF5C1A')}
+          icon={zoneIcon(getZoneColor(zone.type))}
           eventHandlers={{
             click: () => onZoneSelect(zone)
           }}
@@ -135,7 +147,7 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
           <Popup className="custom-popup" closeButton={false}>
             <div className="p-2 text-center">
               <h3 className="font-bold text-white text-[10px] uppercase tracking-tighter">{zone.name}</h3>
-              <p className="text-[8px] text-primary font-bold uppercase tracking-widest mt-1">Interdiction Active</p>
+              <p className="text-[8px] font-bold uppercase tracking-widest mt-1" style={{ color: getZoneColor(zone.type) }}>{zone.type}</p>
             </div>
           </Popup>
         </Marker>
