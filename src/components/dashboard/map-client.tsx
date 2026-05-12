@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, CircleMarker, useMap, LayersControl, useMapEvents, ZoomControl, Tooltip } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -51,9 +51,9 @@ const getLiveRisk = (zone: any, hotspots: any[]) => {
   });
 
   const count = nearby.length;
-  if (count > 5) return { label: 'EXTREME', color: 'text-destructive', value: Math.min(99, 90 + count) };
-  if (count > 2) return { label: 'HIGH', color: 'text-primary', value: 70 + (count * 5) };
-  if (count > 0) return { label: 'MEDIUM', color: 'text-accent', value: 40 + (count * 10) };
+  if (count >= 5) return { label: 'EXTREME', color: 'text-destructive', value: Math.min(99, 90 + count) };
+  if (count >= 3) return { label: 'HIGH', color: 'text-primary', value: 70 + (count * 5) };
+  if (count >= 1) return { label: 'MEDIUM', color: 'text-accent', value: 40 + (count * 10) };
   return { label: 'LOW', color: 'text-green-500', value: 12 };
 };
 
@@ -113,9 +113,11 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
   const map = useMap();
   const [isReady, setIsReady] = useState(false);
 
+  // Strict synchronization guard to prevent appendChild TypeError
   useEffect(() => {
     if (map && (map as any)._container) {
-      setIsReady(true);
+      const timer = setTimeout(() => setIsReady(true), 100);
+      return () => clearTimeout(timer);
     }
   }, [map]);
 
@@ -162,7 +164,7 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
             }}
           >
             <Tooltip direction="top" offset={[0, -10]} opacity={1} className="custom-tooltip bg-transparent border-none shadow-none">
-              <div className="liquid-glass p-3 rounded-xl border border-white/10 shadow-2xl min-w-[140px] text-center backdrop-blur-xl">
+              <div className="liquid-glass p-3 rounded-xl border border-white/10 shadow-2xl min-w-[140px] text-center backdrop-blur-xl pointer-events-none">
                 <h3 className="font-bold text-white text-[10px] uppercase tracking-tighter mb-1">{zone.name}</h3>
                 <div className="flex items-center justify-center gap-2">
                   <span className={`text-[8px] font-black uppercase tracking-widest ${risk.color}`}>
@@ -189,7 +191,7 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
       {complaints.map((c: any) => (
         <Marker key={c.id} position={[c.lat, c.lng]} icon={icon}>
           <Tooltip direction="top" offset={[0, -20]}>
-            <div className="p-2 min-w-[140px] text-center">
+            <div className="p-2 min-w-[140px] text-center pointer-events-none">
               <span className="text-[9px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">SITREP DETECTED</span>
               <h3 className="font-bold mt-2 text-white text-[11px] uppercase tracking-tighter leading-tight">{c.description}</h3>
             </div>

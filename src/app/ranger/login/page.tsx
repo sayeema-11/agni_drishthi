@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
 import { Shield, Lock, Loader2, Cpu, Globe } from 'lucide-react';
@@ -36,9 +37,9 @@ export default function RangerLoginPage() {
       let errorMessage = "Credentials verification failed.";
       
       if (error.code === 'auth/api-key-not-valid') {
-        errorMessage = "Tactical Grid API Key is invalid. Using public interdiction mode.";
+        errorMessage = "Tactical Grid API Key is invalid. Public mode enabled.";
       } else if (error.code === 'auth/auth-domain-config-required') {
-        errorMessage = "Auth domain configuration is missing. Check your Firebase settings.";
+        errorMessage = "Auth domain configuration pending. Public mode enabled.";
       } else if (error.message) {
         errorMessage = error.message;
       }
@@ -51,11 +52,6 @@ export default function RangerLoginPage() {
     } finally {
       setIsLoggingIn(false);
     }
-  };
-
-  const handlePublicAccess = () => {
-    router.push('/ranger/dashboard');
-    toast({ title: "Public Access", description: "Entering in Read-Only Intelligence mode." });
   };
 
   if (loading) {
@@ -121,11 +117,13 @@ export default function RangerLoginPage() {
 
           <Button 
             variant="outline"
-            onClick={handlePublicAccess}
-            className="w-full border-white/10 text-white/60 hover:text-white h-14 rounded-2xl font-bold gap-3 uppercase tracking-widest"
+            asChild
+            className="w-full border-white/10 text-white/60 hover:text-white h-14 rounded-2xl font-bold gap-3 uppercase tracking-widest transition-all hover:scale-[1.02]"
           >
-            <Globe className="w-5 h-5" />
-            Public Intelligence
+            <Link href="/ranger/dashboard">
+              <Globe className="w-5 h-5" />
+              Public Intelligence
+            </Link>
           </Button>
         </div>
 
