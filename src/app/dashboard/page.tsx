@@ -142,7 +142,7 @@ export default function Dashboard() {
           <div className="liquid-glass h-10 rounded-full px-3 md:px-5 flex items-center gap-2 md:gap-4 shadow-2xl max-w-lg w-full pointer-events-auto">
             <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
               <span className="flex items-center gap-1 text-primary font-bold text-[8px] uppercase tracking-widest">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> {t('grid.scanning')}
+                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> {t('grid.sync')}
               </span>
             </div>
 
@@ -184,7 +184,7 @@ export default function Dashboard() {
         </div>
 
         <aside className={cn(
-          "absolute top-20 left-4 bottom-20 w-64 md:w-52 z-40 flex flex-col transition-all duration-300 pointer-events-none",
+          "absolute top-20 left-4 bottom-36 w-64 md:w-52 z-40 flex flex-col transition-all duration-300 pointer-events-none",
           showLeftSidebar ? "translate-x-0" : "-translate-x-[calc(100%+20px)] md:translate-x-0"
         )}>
           <div className="flex-1 liquid-glass rounded-[1.5rem] p-3 pointer-events-auto flex flex-col shadow-2xl">
