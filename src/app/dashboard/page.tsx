@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -70,7 +71,7 @@ export default function Dashboard() {
       setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }));
     };
     updateTime();
-    const timer = setInterval(updateTime, 10000);
+    const timer = setInterval(updateTime, 60000);
     
     fetch('/api/firms-hotspots')
       .then(res => res.json())
@@ -217,13 +218,13 @@ export default function Dashboard() {
               </span>
             </div>
 
-            <form onSubmit={handleSearchSubmit} className="flex-1 relative flex items-center gap-2 pointer-events-auto z-[70]">
+            <form onSubmit={handleSearchSubmit} className="flex-1 relative flex items-center gap-2 pointer-events-auto">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
                 <Input 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search Forest Grid or Any Location..." 
+                  placeholder="Search Forest Grid, Shops, Restaurants..." 
                   className="bg-transparent border-none rounded-full pl-10 h-8 text-[11px] focus:ring-0 transition-all w-full placeholder:text-white/20 text-white font-medium focus:bg-white/5"
                 />
                 {isSearchingGlobal && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-primary animate-spin" />}
@@ -243,7 +244,7 @@ export default function Dashboard() {
                     {combinedResults.length > 0 ? combinedResults.map((z: any) => (
                       <div 
                         key={z.id} 
-                        className="p-4 hover:bg-white/10 cursor-pointer border-b border-white/5 last:border-0 transition-colors flex flex-col gap-0.5 pointer-events-auto" 
+                        className="p-4 hover:bg-white/10 cursor-pointer border-b border-white/5 last:border-0 transition-colors flex flex-col gap-0.5" 
                         onClick={() => handleLocationSelect(z)}
                       >
                         <div className="flex items-center gap-2">

@@ -1,12 +1,14 @@
+
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap, LayersControl, useMapEvents, ZoomControl, Tooltip } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LocateFixed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+// Standard Leaflet Icon Fix
 const icon = L.icon({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
   shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
@@ -23,11 +25,11 @@ const userIcon = L.divIcon({
 
 const getZoneColor = (type: string) => {
   switch (type) {
-    case 'Tiger Reserve': return '#FF4500';
-    case 'National Park': return '#228B22';
-    case 'Biosphere Reserve': return '#008080';
-    case 'Wildlife Sanctuary': return '#DAA520';
-    default: return '#FF5C1A';
+    case 'Tiger Reserve': return '#FF4500'; // Lava Red
+    case 'National Park': return '#228B22'; // Emerald
+    case 'Biosphere Reserve': return '#008080'; // Teal
+    case 'Wildlife Sanctuary': return '#DAA520'; // Gold
+    default: return '#FF5C1A'; // Agni Orange
   }
 };
 
@@ -73,7 +75,7 @@ function LocationMarker() {
 
   return position === null ? null : (
     <Marker position={position} icon={userIcon}>
-      <Tooltip direction="top" offset={[0, -10]} opacity={1} permanent={false}>
+      <Tooltip direction="top" offset={[0, -10]} opacity={1}>
         <div className="px-2 py-1 font-bold text-blue-400 text-[10px] uppercase">GND Position LOCKED</div>
       </Tooltip>
     </Marker>
@@ -111,22 +113,23 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
 
   return (
     <>
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-        attribution='&copy; CARTO'
-      />
-
       <LayersControl position="bottomleft">
-        <LayersControl.BaseLayer checked name="Dark Matter">
+        <LayersControl.BaseLayer name="Tactical Dark">
           <TileLayer
             url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
             attribution='&copy; CARTO'
           />
         </LayersControl.BaseLayer>
-        <LayersControl.BaseLayer name="Satellite View">
+        <LayersControl.BaseLayer checked name="Satellite View">
           <TileLayer
             url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
             attribution='&copy; Esri'
+          />
+        </LayersControl.BaseLayer>
+        <LayersControl.BaseLayer name="Global Streets">
+          <TileLayer
+            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+            attribution='&copy; CARTO'
           />
         </LayersControl.BaseLayer>
       </LayersControl>
@@ -149,7 +152,7 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
             }}
           >
             <Tooltip direction="top" offset={[0, -10]} opacity={1} className="custom-tooltip bg-transparent border-none shadow-none">
-              <div className="liquid-glass p-3 rounded-xl border border-white/10 shadow-2xl min-w-[140px] text-center">
+              <div className="liquid-glass p-3 rounded-xl border border-white/10 shadow-2xl min-w-[140px] text-center backdrop-blur-xl">
                 <h3 className="font-bold text-white text-[10px] uppercase tracking-tighter mb-1">{zone.name}</h3>
                 <div className="flex items-center justify-center gap-2">
                   <span className={`text-[8px] font-black uppercase tracking-widest ${risk.color}`}>
@@ -168,8 +171,8 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
         <CircleMarker 
           key={`hotspot-${i}`}
           center={[h.lat, h.lng]}
-          radius={2.5}
-          pathOptions={{ color: '#FFB830', fillColor: '#FFB830', fillOpacity: 0.7, stroke: false }}
+          radius={3}
+          pathOptions={{ color: '#FFB830', fillColor: '#FFB830', fillOpacity: 0.8, stroke: true, weight: 1 }}
         />
       ))}
 
