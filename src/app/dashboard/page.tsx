@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -67,7 +68,7 @@ export default function Dashboard() {
   const fuse = useMemo(() => {
     return new Fuse(zones || [], {
       keys: ['name', 'state', 'type'],
-      threshold: 0.5, // Increased permissiveness for fuzzy matching
+      threshold: 0.4,
       distance: 200,
       includeScore: true,
       minMatchCharLength: 2
@@ -149,7 +150,7 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Top Tactical Bar */}
+        {/* Top Tactical HUD Bar */}
         <div className="absolute top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
           <div className="liquid-glass h-12 rounded-full px-4 md:px-6 flex items-center gap-3 md:gap-4 shadow-2xl max-w-xl w-full pointer-events-auto border-primary/20 bg-black/40 backdrop-blur-2xl">
             <div className="flex items-center gap-2 shrink-0">
@@ -158,20 +159,24 @@ export default function Dashboard() {
               </span>
             </div>
 
-            <form onSubmit={handleSearchSubmit} className="flex-1 relative group flex items-center">
-              <button 
+            <form onSubmit={handleSearchSubmit} className="flex-1 relative group flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
+                <Input 
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search India's Forest Grid..." 
+                  className="bg-transparent border-none rounded-full pl-10 h-8 text-[11px] focus:ring-0 transition-all w-full placeholder:text-white/20 text-white font-medium focus:bg-white/5"
+                />
+              </div>
+              
+              <Button 
                 type="submit" 
-                className="absolute left-3 text-white/40 hover:text-primary transition-colors p-1"
-                title="Execute Search"
+                size="sm" 
+                className="h-7 px-3 bg-primary/20 text-primary hover:bg-primary hover:text-white rounded-full text-[9px] font-bold uppercase tracking-widest border border-primary/30 transition-all shrink-0"
               >
-                <Search className="w-4 h-4" />
-              </button>
-              <Input 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search India's Forest Grid..." 
-                className="bg-transparent border-none rounded-full pl-10 h-8 text-[11px] focus:ring-0 transition-all w-full placeholder:text-white/20 text-white font-medium focus:bg-white/5"
-              />
+                Execute
+              </Button>
               
               {/* Search Results Dropdown */}
               {searchQuery.length >= 2 && (

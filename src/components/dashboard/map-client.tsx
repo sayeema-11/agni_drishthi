@@ -71,7 +71,7 @@ function LocateControl() {
   };
 
   return (
-    <div className="absolute bottom-24 left-3 z-[1000]">
+    <div className="absolute bottom-20 left-3 z-[1000]">
       <Button 
         variant="secondary" 
         size="icon" 
