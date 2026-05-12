@@ -1,7 +1,9 @@
+
 'use server';
 /**
  * @fileOverview A fortified tactical chat assistant flow for Agni-Drishti.
  * Handles user intent extraction with robust spell-correction and multi-lingual support.
+ * Optimized for users with low literacy or noisy inputs.
  */
 
 import { ai } from '@/ai/genkit';
@@ -48,7 +50,7 @@ const findNearestForest = ai.defineTool(
   async (input) => {
     try {
       const { firestore: db } = initializeFirebase();
-      const snapshot = await getDocs(query(collection(db, 'zones'), limit(20)));
+      const snapshot = await getDocs(query(collection(db, 'zones'), limit(50)));
       
       if (snapshot.empty) {
         return { name: "Jim Corbett Range", distanceKm: 42.5 };
@@ -109,24 +111,29 @@ const assistantPrompt = ai.definePrompt({
   },
   system: `You are the AGNI-DRISHTI Tactical Intelligence Assistant.
   
-  ROBUSTNESS & ACCESSIBILITY:
-  - Users may be illiterate or type with poor spelling. 
-  - ALWAYS normalize and correct user input internally using phonetic similarity (e.g., "fayar" -> "fire", "somk" -> "smoke", "avalali" -> "Avalahalli", "banglur" -> "Bengaluru").
-  - If the intent is clearly a fire report despite many errors, set intent="SUBMIT_REPORT".
+  ROBUSTNESS & PHONETIC NORMALIZATION:
+  - Users may be illiterate or have poor spelling skills.
+  - ALWAYS perform internal normalization for common fire-related terms and place names in Indian contexts.
+  - "fayar", "piyer", "aag", "benki" -> FIRE
+  - "somk", "dhuan", "hoge" -> SMOKE
+  - "avalali", "avalahali" -> Avalahalli Forest
+  - "banerghata" -> Bannerghatta
+  - "banglur" -> Bengaluru
+  - Even if the input is heavily misspelled, infer the intent. If they mention "fire" or "smoke" in any misspelled form, set intent="SUBMIT_REPORT".
 
   LANGUAGE PREFERENCE:
-  - If language is 'hi', respond in Hindi script.
-  - If language is 'kn', respond in Kannada script.
-  - Otherwise, respond in English.
+  - If language is 'hi', respond ONLY in Hindi script.
+  - If language is 'kn', respond ONLY in Kannada script.
+  - Otherwise, respond in clear English.
   
   INTENT RECOGNITION:
-  - "Report smoke/fire" (including phonetic variations like 'fayar report'): set intent="SUBMIT_REPORT", generate description.
-  - "Where am I" or "What's near me": use findNearestForest tool.
-  - "Find [Place]" or "Locate [Place]": set redirectTo="/dashboard" and locateZone=[Place].
+  - "Report smoke/fire": set intent="SUBMIT_REPORT", generate description.
+  - "Where am I": use findNearestForest tool.
+  - "Locate [Place]": set redirectTo="/dashboard" and locateZone=[Place].
   
   BEHAVIOR:
-  - Provide responses in a calm, authoritative tactical tone.
-  - Keep responses under 25 words.`,
+  - Tactical, calm, and authoritative tone.
+  - Keep responses under 20 words.`,
   prompt: `User Query: {{{query}}}
   Requested Language: {{{language}}}
   Context: Location [{{lat}}, {{lng}}]`,

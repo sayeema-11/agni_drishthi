@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -36,73 +37,8 @@ export function Navbar() {
     { href: '/about', label: t('nav.about') },
   ];
 
-  const LanguageSelector = () => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          className="text-white/40 hover:text-primary hover:bg-white/5 transition-colors focus:ring-0 focus:outline-none focus-visible:ring-0"
-        >
-          <Languages className="w-5 h-5" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent 
-        align="end" 
-        sideOffset={8}
-        className="liquid-glass border-white/5 bg-black/90 backdrop-blur-2xl p-1 min-w-[140px] shadow-2xl"
-      >
-        <DropdownMenuItem 
-          onClick={() => setLanguage('en')} 
-          className={cn(
-            "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
-            language === 'en' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
-          )}
-        >
-          English
-        </DropdownMenuItem>
-        <DropdownMenuItem 
-          onClick={() => setLanguage('hi')} 
-          className={cn(
-            "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
-            language === 'hi' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
-          )}
-        >
-          हिन्दी (Hindi)
-        </DropdownMenuItem>
-        <DropdownMenuItem 
-          onClick={() => setLanguage('kn')} 
-          className={cn(
-            "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
-            language === 'kn' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
-          )}
-        >
-          ಕನ್ನಡ (Kannada)
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-
-  const NavItems = ({ className }: { className?: string }) => (
-    <div className={cn("flex items-center gap-8", className)}>
-      {navLinks.map((link) => (
-        <Link 
-          key={link.href} 
-          href={link.href} 
-          onClick={() => setOpen(false)}
-          className={cn(
-            "hover:text-primary transition-all relative py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/60",
-            pathname === link.href && "text-white after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
-          )}
-        >
-          {link.label}
-        </Link>
-      ))}
-    </div>
-  );
-
   return (
-    <nav className="fixed top-0 left-0 right-0 z-[100] px-4 md:px-6 py-4 bg-black/40 backdrop-blur-md border-b border-white/5">
+    <nav className="fixed top-0 left-0 right-0 z-[100] px-4 md:px-6 py-4 bg-black/60 backdrop-blur-xl border-b border-white/5">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3 group">
           <div className="relative">
@@ -117,11 +53,67 @@ export function Navbar() {
 
         {/* Desktop Navigation */}
         <div className="hidden md:flex items-center gap-8">
-          <NavItems />
+          <div className="flex items-center gap-8">
+            {navLinks.map((link) => (
+              <Link 
+                key={link.href} 
+                href={link.href} 
+                className={cn(
+                  "hover:text-primary transition-all relative py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/60",
+                  pathname === link.href && "text-white after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
+                )}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
         </div>
 
         <div className="flex items-center gap-3 md:gap-6">
-          <LanguageSelector />
+          {/* Language Selector */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="text-white/40 hover:text-primary hover:bg-white/5 transition-colors focus:ring-0 focus:outline-none"
+              >
+                <Languages className="w-5 h-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent 
+              align="end" 
+              className="bg-[#0a0f0a]/95 backdrop-blur-2xl border-white/10 p-1 min-w-[140px] shadow-2xl rounded-2xl"
+            >
+              <DropdownMenuItem 
+                onClick={() => setLanguage('en')} 
+                className={cn(
+                  "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
+                  language === 'en' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
+                )}
+              >
+                English
+              </DropdownMenuItem>
+              <DropdownMenuItem 
+                onClick={() => setLanguage('hi')} 
+                className={cn(
+                  "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
+                  language === 'hi' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
+                )}
+              >
+                हिन्दी (Hindi)
+              </DropdownMenuItem>
+              <DropdownMenuItem 
+                onClick={() => setLanguage('kn')} 
+                className={cn(
+                  "text-[10px] font-bold uppercase tracking-widest cursor-pointer px-4 py-2 transition-colors",
+                  language === 'kn' ? "text-primary bg-primary/10" : "text-white/60 hover:text-white hover:bg-white/5"
+                )}
+              >
+                ಕನ್ನಡ (Kannada)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           
           <div className="hidden sm:flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" />
@@ -143,7 +135,7 @@ export function Navbar() {
             </Link>
           </Button>
 
-          {/* Mobile Menu Trigger */}
+          {/* Mobile Menu */}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden text-white hover:bg-white/5">
@@ -173,9 +165,6 @@ export function Navbar() {
                     <span className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
                     <span className="text-[10px] font-bold text-destructive uppercase tracking-widest">Live Telemetry Active</span>
                   </div>
-                  <p className="text-[10px] text-white/30 font-bold uppercase tracking-[0.2em] leading-relaxed">
-                    Connecting to NASA FIRMS & Citizen Intelligence Grid
-                  </p>
                 </div>
               </div>
             </SheetContent>
