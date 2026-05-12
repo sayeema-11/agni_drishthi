@@ -5,13 +5,11 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
-import { Shield, Lock, AlertCircle, Loader2, Cpu } from 'lucide-react';
+import { Shield, Lock, Loader2, Cpu } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { firebaseConfig } from '@/firebase/config';
 import { useLanguage } from '@/components/language-provider';
-import { cn } from '@/lib/utils';
 
 export default function RangerLoginPage() {
   const auth = useAuth();
@@ -27,8 +25,6 @@ export default function RangerLoginPage() {
     }
   }, [user, loading, router]);
 
-  const isConfigMissing = !firebaseConfig.apiKey || firebaseConfig.apiKey === "" || firebaseConfig.apiKey === "placeholder";
-
   const handleLogin = async () => {
     setIsLoggingIn(true);
     const provider = new GoogleAuthProvider();
@@ -40,7 +36,7 @@ export default function RangerLoginPage() {
       toast({ 
         variant: "destructive", 
         title: "Access Denied", 
-        description: isConfigMissing ? "Tactical Grid Offline: Missing API Keys." : (error.message || "Official credentials required.")
+        description: "Official credentials required for grid entry. Connection standby."
       });
     } finally {
       setIsLoggingIn(false);
@@ -77,12 +73,9 @@ export default function RangerLoginPage() {
         </div>
 
         <div className="flex items-center justify-center gap-2 mb-4">
-          <div className={cn(
-            "h-2 w-2 rounded-full animate-pulse",
-            isConfigMissing ? "bg-destructive shadow-[0_0_10px_red]" : "bg-green-500 shadow-[0_0_10px_green]"
-          )} />
+          <div className="h-2 w-2 rounded-full animate-pulse bg-primary shadow-[0_0_10px_rgba(255,92,26,0.5)]" />
           <span className="text-[8px] font-bold uppercase tracking-[0.4em] text-white/30">
-            {isConfigMissing ? "GRID LINK INTERDICTED" : "TACTICAL LINK STABLE"}
+            TACTICAL GRID STANDBY
           </span>
         </div>
 
@@ -90,7 +83,7 @@ export default function RangerLoginPage() {
           <div className="flex items-start gap-4">
             <Lock className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <p className="text-[11px] text-white/50 leading-relaxed font-medium">
-              Access requires authorized forest department credentials. Actions are logged within the AGNI-DRISHTI grid.
+              Access requires authorized forest department credentials. Actions are logged within the AGNI-DRISHTI grid for audit monitoring.
             </p>
           </div>
         </div>

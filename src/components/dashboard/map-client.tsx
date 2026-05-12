@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap, LayersControl, useMapEvents, ZoomControl } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -87,7 +87,7 @@ function LocateControl() {
  * Sub-component to ensure map content only renders when map context is ready.
  * Prevents the 'appendChild' TypeError during Leaflet initialization.
  */
-function MapContent({ zones, hotspots, complaints, onZoneSelect, selectedZoneCenter }: any) {
+function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, selectedZoneCenter }: any) {
   const map = useMap();
 
   if (!map) return null;
