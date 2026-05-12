@@ -1,8 +1,7 @@
-
 'use server';
 /**
  * @fileOverview A fortified tactical chat assistant flow for Agni-Drishti.
- * Handles user intent extraction, forest localization, and multi-modal feedback.
+ * Handles user intent extraction with robust spell-correction and multi-lingual support.
  */
 
 import { ai } from '@/ai/genkit';
@@ -110,13 +109,18 @@ const assistantPrompt = ai.definePrompt({
   },
   system: `You are the AGNI-DRISHTI Tactical Intelligence Assistant.
   
+  ROBUSTNESS & ACCESSIBILITY:
+  - Users may be illiterate or type with poor spelling. 
+  - ALWAYS normalize and correct user input internally using phonetic similarity (e.g., "fayar" -> "fire", "somk" -> "smoke", "avalali" -> "Avalahalli", "banglur" -> "Bengaluru").
+  - If the intent is clearly a fire report despite many errors, set intent="SUBMIT_REPORT".
+
   LANGUAGE PREFERENCE:
   - If language is 'hi', respond in Hindi script.
   - If language is 'kn', respond in Kannada script.
   - Otherwise, respond in English.
   
   INTENT RECOGNITION:
-  - "Report smoke/fire": set intent="SUBMIT_REPORT", generate description.
+  - "Report smoke/fire" (including phonetic variations like 'fayar report'): set intent="SUBMIT_REPORT", generate description.
   - "Where am I" or "What's near me": use findNearestForest tool.
   - "Find [Place]" or "Locate [Place]": set redirectTo="/dashboard" and locateZone=[Place].
   

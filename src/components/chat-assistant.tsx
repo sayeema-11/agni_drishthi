@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -126,8 +125,8 @@ export function ChatAssistant() {
         query: currentInput,
         lat: location.lat,
         lng: location.lng,
-        language: language // Pass tactical language preference
-      } as any);
+        language: language 
+      });
       
       const assistantMsg: Message = {
         id: (Date.now() + 1).toString(),
