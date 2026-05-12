@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap, LayersControl, useMapEvents, ZoomControl } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap, LayersControl, useMapEvents, ZoomControl, Tooltip } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LocateFixed } from 'lucide-react';
@@ -21,16 +21,13 @@ const userIcon = L.divIcon({
   iconAnchor: [8, 8],
 });
 
-/**
- * Tactical color palette for highlighting different forest types.
- */
 const getZoneColor = (type: string) => {
   switch (type) {
-    case 'Tiger Reserve': return '#FF4500'; // Lava Red
-    case 'National Park': return '#228B22'; // Emerald Green
-    case 'Biosphere Reserve': return '#008080'; // Cyber Teal
-    case 'Wildlife Sanctuary': return '#DAA520'; // Goldenrod
-    default: return '#FF5C1A'; // Agni Orange
+    case 'Tiger Reserve': return '#FF4500';
+    case 'National Park': return '#228B22';
+    case 'Biosphere Reserve': return '#008080';
+    case 'Wildlife Sanctuary': return '#DAA520';
+    default: return '#FF5C1A';
   }
 };
 
@@ -42,6 +39,18 @@ const zoneIcon = (color: string) => L.divIcon({
   iconSize: [32, 32],
   iconAnchor: [16, 16],
 });
+
+/**
+ * Calculates a simulated fire risk score based on zone properties.
+ */
+const getSimulatedRisk = (id: string) => {
+  const hash = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  const score = (hash % 100);
+  if (score > 85) return { label: 'EXTREME', color: 'text-destructive', value: score };
+  if (score > 60) return { label: 'HIGH', color: 'text-primary', value: score };
+  if (score > 30) return { label: 'MEDIUM', color: 'text-accent', value: score };
+  return { label: 'LOW', color: 'text-green-500', value: score };
+};
 
 function SetViewOnSelect({ center }: { center: [number, number] }) {
   const map = useMap();
@@ -64,9 +73,9 @@ function LocationMarker() {
 
   return position === null ? null : (
     <Marker position={position} icon={userIcon}>
-      <Popup className="custom-popup">
-        <div className="p-1 font-bold text-blue-400">Tactical Position LOCKED</div>
-      </Popup>
+      <Tooltip direction="top" offset={[0, -10]} opacity={1} permanent={false}>
+        <div className="px-2 py-1 font-bold text-blue-400 text-[10px] uppercase">GND Position LOCKED</div>
+      </Tooltip>
     </Marker>
   );
 }
@@ -97,15 +106,8 @@ function LocateControl() {
 
 function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, selectedZoneCenter }: any) {
   const map = useMap();
-  const [mapReady, setMapReady] = useState(false);
 
-  useEffect(() => {
-    if (map) {
-      setMapReady(true);
-    }
-  }, [map]);
-
-  if (!mapReady) return null;
+  if (!map) return null;
 
   return (
     <>
@@ -135,23 +137,32 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
       
       {selectedZoneCenter && <SetViewOnSelect center={selectedZoneCenter} />}
 
-      {zones.map((zone: any) => (
-        <Marker 
-          key={zone.id}
-          position={[zone.lat, zone.lng]}
-          icon={zoneIcon(getZoneColor(zone.type))}
-          eventHandlers={{
-            click: () => onZoneSelect(zone)
-          }}
-        >
-          <Popup className="custom-popup" closeButton={false}>
-            <div className="p-2 text-center">
-              <h3 className="font-bold text-white text-[10px] uppercase tracking-tighter">{zone.name}</h3>
-              <p className="text-[8px] font-bold uppercase tracking-widest mt-1" style={{ color: getZoneColor(zone.type) }}>{zone.type}</p>
-            </div>
-          </Popup>
-        </Marker>
-      ))}
+      {zones.map((zone: any) => {
+        const risk = getSimulatedRisk(zone.id);
+        return (
+          <Marker 
+            key={zone.id}
+            position={[zone.lat, zone.lng]}
+            icon={zoneIcon(getZoneColor(zone.type))}
+            eventHandlers={{
+              click: () => onZoneSelect(zone)
+            }}
+          >
+            <Tooltip direction="top" offset={[0, -10]} opacity={1} className="custom-tooltip bg-transparent border-none shadow-none">
+              <div className="liquid-glass p-3 rounded-xl border border-white/10 shadow-2xl min-w-[140px] text-center">
+                <h3 className="font-bold text-white text-[10px] uppercase tracking-tighter mb-1">{zone.name}</h3>
+                <div className="flex items-center justify-center gap-2">
+                  <span className={`text-[8px] font-black uppercase tracking-widest ${risk.color}`}>
+                    Risk: {risk.label}
+                  </span>
+                  <span className="text-[7px] text-white/30 font-bold">{risk.value}%</span>
+                </div>
+                <p className="text-[6px] text-white/40 uppercase tracking-[0.2em] mt-1 font-bold">{zone.state} Grid</p>
+              </div>
+            </Tooltip>
+          </Marker>
+        );
+      })}
 
       {hotspots.map((h: any, i: number) => (
         <CircleMarker 
@@ -164,12 +175,12 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
 
       {complaints.map((c: any) => (
         <Marker key={c.id} position={[c.lat, c.lng]} icon={icon}>
-          <Popup className="custom-popup">
-            <div className="p-2 min-w-[140px]">
+          <Tooltip direction="top" offset={[0, -20]}>
+            <div className="p-2 min-w-[140px] text-center">
               <span className="text-[9px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">SITREP DETECTED</span>
               <h3 className="font-bold mt-2 text-white text-[11px] uppercase tracking-tighter leading-tight">{c.description}</h3>
             </div>
-          </Popup>
+          </Tooltip>
         </Marker>
       ))}
     </>
