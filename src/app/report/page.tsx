@@ -39,17 +39,19 @@ export default function ReportPage() {
   [firestore]);
   const { data: recentReports } = useCollection(recentReportsQuery);
 
+  /**
+   * Stabilized location fetcher using functional state updates to avoid dependency cycles.
+   */
   const fetchLocation = useCallback(async (force = false) => {
-    if (locating && !force) return;
     setLocating(true);
     
     const options = {
       enableHighAccuracy: true,
-      timeout: 10000,
+      timeout: 15000,
       maximumAge: 0
     };
 
-    return new Promise<{lat: number, lng: number}>((resolve, reject) => {
+    return new Promise<{lat: number, lng: number}>((resolve) => {
       if (!navigator.geolocation) {
         setLocating(false);
         const fallback = { lat: 30.0668, lng: 79.0193 };
@@ -74,7 +76,7 @@ export default function ReportPage() {
               setLocating(false);
               resolve(coords);
             },
-            (finalErr) => {
+            () => {
               setLocating(false);
               const fallback = { lat: 30.0668, lng: 79.0193 };
               setLocation(fallback);
@@ -86,7 +88,7 @@ export default function ReportPage() {
         options
       );
     });
-  }, [locating]);
+  }, []);
 
   useEffect(() => {
     fetchLocation();
@@ -257,7 +259,7 @@ export default function ReportPage() {
                 <div 
                   onClick={() => fetchLocation(true)}
                   className={cn(
-                    "glass-panel p-4 md:p-5 rounded-2xl md:rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all cursor-pointer",
+                    "glass-panel p-4 md:p-5 rounded-2xl md:rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all cursor-pointer min-h-[80px]",
                     location ? "border-primary/40 bg-primary/5" : ""
                   )}
                 >
@@ -275,7 +277,7 @@ export default function ReportPage() {
                 <div 
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
-                    "glass-panel p-4 md:p-5 rounded-2xl md:rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all cursor-pointer relative overflow-hidden",
+                    "glass-panel p-4 md:p-5 rounded-2xl md:rounded-3xl border-white/5 flex items-center gap-4 group hover:border-primary/20 transition-all cursor-pointer relative overflow-hidden min-h-[80px]",
                     photo && "border-primary/40 bg-primary/5"
                   )}
                 >
