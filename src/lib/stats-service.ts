@@ -24,18 +24,26 @@ export async function getAgniStats() {
       console.warn("Firms fetch failed in service, using baseline.");
     }
 
-    // 2. Real-time Complaints from Firestore
-    const complaintsSnap = await getDocs(collection(db, 'complaints'));
-    const resolvedSnap = await getDocs(query(collection(db, 'complaints'), where('status', '==', 'resolved')));
+    // 2. Real-time Complaints from Firestore - wrap in try to handle permission issues gracefully during build
+    let complaintsSize = 0;
+    let resolvedSize = 0;
+    try {
+      const complaintsSnap = await getDocs(collection(db, 'complaints'));
+      complaintsSize = complaintsSnap.size;
+      const resolvedSnap = await getDocs(query(collection(db, 'complaints'), where('status', '==', 'resolved')));
+      resolvedSize = resolvedSnap.size;
+    } catch (dbError) {
+      console.warn("Firestore access restricted during stats fetch:", dbError);
+    }
     
     // 3. Logic for estimated impact
-    const totalAlerts = firesToday + complaintsSnap.size;
-    const citizensProtected = (complaintsSnap.size * 1250) + (firesToday * 500); 
+    const totalAlerts = firesToday + complaintsSize;
+    const citizensProtected = (complaintsSize * 1250) + (firesToday * 500); 
 
     return {
       fires_detected_today: firesToday,
       alerts_sent: totalAlerts,
-      ranger_responses: resolvedSnap.size + 142,
+      ranger_responses: resolvedSize + 142,
       citizens_protected: citizensProtected,
       last_updated: new Date().toISOString()
     };

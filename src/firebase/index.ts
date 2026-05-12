@@ -13,7 +13,13 @@ export function initializeFirebase(): {
   firestore: Firestore;
   auth: Auth;
 } {
-  const firebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  // Ensure we don't crash if the config is missing during server-side build phases
+  const hasConfig = !!firebaseConfig.apiKey && !!firebaseConfig.projectId;
+  
+  const firebaseApp = getApps().length > 0 
+    ? getApp() 
+    : initializeApp(hasConfig ? firebaseConfig : { ...firebaseConfig, apiKey: "placeholder-to-prevent-crash" });
+    
   const firestore = getFirestore(firebaseApp);
   const auth = getAuth(firebaseApp);
 
