@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Navbar } from '@/components/navbar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -39,7 +39,7 @@ export default function ReportPage() {
   const { data: zones } = useCollection(zonesQuery);
 
   const recentReportsQuery = useMemoFirebase(() => 
-    query(collection(firestore, 'complaints'), orderBy('created_at', 'desc'), limit(10)),
+    query(collection(firestore, 'complaints'), orderBy('created_at', 'desc'), limit(15)),
   [firestore]);
   const { data: recentReports } = useCollection(recentReportsQuery);
 
@@ -60,7 +60,6 @@ export default function ReportPage() {
       },
       (err) => {
         console.warn("GPS Lock Failed, using fallback grid:", err.message);
-        // Fallback for demo/restricted envs - Bannerghatta area
         setLocation({ lat: 12.8000, lng: 77.5700 });
         setLocating(false);
       },
@@ -68,30 +67,20 @@ export default function ReportPage() {
     );
   }, [locating, toast]);
 
-  // Initial location fetch
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchLocation();
-    }, 500);
-    return () => clearTimeout(timer);
+    fetchLocation();
   }, []);
 
-  // Update nearest zone when location or zones change
   useEffect(() => {
-    if (location) {
-      if (zones && zones.length > 0) {
-        let nearest = { name: "Unknown Forest Node", dist: Infinity };
-        zones.forEach((z: any) => {
-          const d = Math.sqrt(Math.pow(z.lat - location.lat, 2) + Math.pow(z.lng - location.lng, 2));
-          if (d < nearest.dist) {
-            nearest = { name: z.name, dist: d };
-          }
-        });
-        setNearestZone(nearest.name);
-      } else {
-        // Fallback if zones are still loading or empty
-        setNearestZone("Primary Forest Grid");
-      }
+    if (location && zones && zones.length > 0) {
+      let nearest = { name: "Primary Forest Grid", dist: Infinity };
+      zones.forEach((z: any) => {
+        const d = Math.sqrt(Math.pow(z.lat - location.lat, 2) + Math.pow(z.lng - location.lng, 2));
+        if (d < nearest.dist) {
+          nearest = { name: z.name, dist: d };
+        }
+      });
+      setNearestZone(nearest.name);
     }
   }, [location, zones]);
 
@@ -146,14 +135,7 @@ export default function ReportPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description) {
-      toast({ variant: "destructive", title: "Input Required", description: "Provide incident details." });
-      return;
-    }
-    if (!location) {
-      toast({ variant: "destructive", title: "Positioning Failed", description: "Wait for GPS lock before submitting." });
-      return;
-    }
+    if (!description || !location) return;
 
     setIsSubmitting(true);
     try {
@@ -177,18 +159,16 @@ export default function ReportPage() {
 
       addDoc(collection(firestore, 'complaints'), reportData)
         .catch(async (serverError) => {
-          const permissionError = new FirestorePermissionError({
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: 'complaints',
             operation: 'create',
             requestResourceData: reportData,
-          });
-          errorEmitter.emit('permission-error', permissionError);
+          }));
         });
 
       setSubmitted(true);
       toast({ title: "Link Synchronized", description: "Ground intelligence routed to Command." });
     } catch (e) {
-      console.error("SITREP Submission Error:", e);
       toast({ variant: "destructive", title: "Sync Failure", description: "Grid interference detected." });
     } finally {
       setIsSubmitting(false);
@@ -243,7 +223,6 @@ export default function ReportPage() {
                 <span className={cn("text-[10px] font-bold uppercase tracking-[0.3em]", isListening ? 'text-destructive' : 'text-primary')}>
                   {isListening ? "SYNCING VOICE..." : "INITIATE AUDIO LINK"}
                 </span>
-                <p className="text-white/30 text-[8px] font-bold uppercase tracking-widest">EN | HI | KN</p>
               </div>
             </div>
 
@@ -321,9 +300,9 @@ export default function ReportPage() {
               </div>
 
               {location && (
-                <div className="flex items-center gap-2 text-primary font-bold animate-in fade-in slide-in-from-top-2 p-2 bg-primary/5 rounded-2xl border border-primary/10">
+                <div className="flex items-center gap-2 text-primary font-bold animate-in fade-in slide-in-from-top-2 p-3 bg-primary/5 rounded-2xl border border-primary/20 shadow-lg">
                   <MapPin className="w-4 h-4" />
-                  <span className="text-[10px] uppercase tracking-widest truncate">Target: {nearestZone}</span>
+                  <span className="text-[10px] uppercase tracking-[0.2em] truncate">Target Range: {nearestZone}</span>
                 </div>
               )}
 
@@ -335,54 +314,52 @@ export default function ReportPage() {
           </div>
         </section>
 
-        <section className="space-y-16">
-          <div className="space-y-6">
-            <h2 className="text-3xl font-headline font-bold text-white tracking-tight uppercase">Tactical Feed</h2>
-            <div className="grid gap-4">
-              <StepCard num="01" title="Satellite Sync" desc="Ground intel is verified against live NASA FIRMS thermal telemetry." />
-              <StepCard num="02" title="AI Classification" desc="Gemini classifies smoke density and proximity to biodiversity zones." />
-              <StepCard num="03" title="Ranger Alerts" desc="Verified reports are pushed directly to Range Officer SITREP HUDs." />
+        <section className="space-y-12">
+          <div className="flex items-center justify-between">
+            <h2 className="text-3xl font-headline font-bold text-white tracking-tight uppercase">Live Tactical Feed</h2>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+              <span className="text-[9px] font-bold text-primary uppercase tracking-widest">{t('grid.sync')}</span>
             </div>
           </div>
 
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/40">Local Intel Subscriptions</h3>
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                <span className="text-[9px] font-bold text-primary uppercase tracking-widest">{t('grid.sync')}</span>
-              </div>
-            </div>
-            <div className="space-y-4">
-              {recentReports.length > 0 ? recentReports.map((report: any) => (
-                <div key={report.id} className="liquid-glass p-6 rounded-3xl border-white/5 scan-line group transition-all hover:bg-white/10">
-                  <div className="flex justify-between items-start mb-3">
-                    <Badge className="bg-white/10 text-white/60 border-none text-[8px] font-bold uppercase tracking-widest">{report.zone_name || `Node: ${report.id.slice(0, 6)}`}</Badge>
-                    <span className="text-[8px] text-white/20 font-bold uppercase tracking-widest">Real-Time Sync</span>
-                  </div>
-                  <div className="flex gap-4">
-                    {report.photo_url && (
-                      <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-white/10 relative">
-                        <Image src={report.photo_url} alt="Evidence" fill className="object-cover" />
-                      </div>
-                    )}
-                    <div className="flex-1 space-y-1">
-                      <p className="text-sm text-white/70 leading-relaxed italic group-hover:text-white transition-colors">"{report.description}"</p>
-                      {report.zone_name && (
-                        <p className="text-[9px] text-primary font-bold uppercase flex items-center gap-1 mt-2">
-                          <MapPin className="w-2.5 h-2.5" /> {report.zone_name} Range
-                        </p>
-                      )}
+          <div className="space-y-4">
+            {recentReports.length > 0 ? recentReports.map((report: any) => (
+              <div key={report.id} className="liquid-glass p-6 rounded-3xl border-white/5 scan-line group transition-all hover:bg-white/10 hover:border-primary/20">
+                <div className="flex justify-between items-start mb-4">
+                  <Badge className="bg-primary/10 text-primary border-none text-[8px] font-bold uppercase tracking-widest px-3 py-0.5">
+                    {report.zone_name || "Primary Grid Node"}
+                  </Badge>
+                  <span className="text-[8px] text-white/20 font-bold uppercase tracking-widest">Real-Time SITREP</span>
+                </div>
+                
+                <div className="flex gap-5">
+                  {report.photo_url && (
+                    <div className="w-20 h-20 rounded-2xl overflow-hidden shrink-0 border border-white/10 relative shadow-xl group-hover:scale-105 transition-transform">
+                      <Image src={report.photo_url} alt="Evidence" fill className="object-cover" />
+                    </div>
+                  )}
+                  <div className="flex-1 space-y-3">
+                    <p className="text-sm text-white/80 leading-relaxed font-medium group-hover:text-white transition-colors">
+                      {report.description}
+                    </p>
+                    <div className="flex flex-wrap gap-4 text-[9px] font-bold uppercase tracking-widest">
+                      <span className="flex items-center gap-1.5 text-primary">
+                        <MapPin className="w-3 h-3" /> {report.zone_name || "Unknown Range"}
+                      </span>
+                      <span className="flex items-center gap-1.5 text-white/30">
+                        {report.status}
+                      </span>
                     </div>
                   </div>
                 </div>
-              )) : (
-                <div className="text-center py-20 opacity-20 flex flex-col items-center gap-4">
-                  <MapIcon className="w-12 h-12 animate-pulse text-primary" />
-                  <p className="text-[10px] font-bold uppercase tracking-[0.5em]">{t('grid.scanning')}</p>
-                </div>
-              )}
-            </div>
+              </div>
+            )) : (
+              <div className="text-center py-20 opacity-20 flex flex-col items-center gap-4">
+                <MapIcon className="w-12 h-12 animate-pulse text-primary" />
+                <p className="text-[10px] font-bold uppercase tracking-[0.5em]">{t('grid.scanning')}</p>
+              </div>
+            )}
           </div>
         </section>
       </div>
@@ -402,18 +379,6 @@ function UrgencyItem({ value, color, label }: { value: string; color: string; la
       <Label htmlFor={value} className={cn("flex flex-col items-center justify-center h-20 rounded-2xl border-2 cursor-pointer transition-all hover:bg-white/5 font-bold uppercase text-[8px] tracking-tighter text-center px-1 leading-tight", colors[color])}>
         {label}
       </Label>
-    </div>
-  );
-}
-
-function StepCard({ num, title, desc }: { num: string; title: string; desc: string }) {
-  return (
-    <div className="glass-panel p-6 rounded-3xl border-white/5 flex gap-6 group hover:border-primary/20 transition-all cursor-default">
-      <div className="text-2xl font-headline font-bold text-primary/20 group-hover:text-primary transition-colors shrink-0">{num}</div>
-      <div className="space-y-1">
-        <h4 className="text-white font-bold text-base tracking-tight">{title}</h4>
-        <p className="text-white/40 text-xs leading-relaxed font-medium">{desc}</p>
-      </div>
     </div>
   );
 }
