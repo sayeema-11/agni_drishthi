@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { Navbar } from '@/components/navbar';
@@ -12,9 +12,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from '@/components/ui/input';
 import { useSearchParams } from 'next/navigation';
 import { 
-  Wind, Droplets, Thermometer, AlertTriangle, 
-  Loader2, Map as MapIcon, Shield, 
-  Navigation, Clock, X, Search, Sparkles, ChevronRight
+  Wind, Droplets, AlertTriangle, 
+  Loader2, Shield, 
+  Clock, X, Search, Sparkles, ChevronRight, MapPin, Globe
 } from 'lucide-react';
 import { rangerFireRiskAnalysis } from '@/ai/flows/ranger-fire-risk-analysis';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -49,13 +49,13 @@ export default function Dashboard() {
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
   const [currentTime, setCurrentTime] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [externalResults, setExternalResults] = useState<any[]>([]);
+  const [isSearchingGlobal, setIsSearchingGlobal] = useState(false);
   const [showLeftSidebar, setShowLeftSidebar] = useState(false);
 
   useEffect(() => {
-    // Proactive grid synchronization
     fetch('/api/zones').catch(err => console.error("Grid Sync Error:", err));
     
-    // Stable tactical clock
     const updateTime = () => {
       const now = new Date();
       setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }));
@@ -81,58 +81,87 @@ export default function Dashboard() {
     });
   }, [zones]);
 
-  const filteredZones = useMemo(() => {
-    if (!searchQuery || searchQuery.length < 2) return [];
-    return fuse.search(searchQuery).map(result => result.item).slice(0, 5);
-  }, [searchQuery, fuse]);
-
-  const handleZoneSelect = async (zone: any) => {
-    setSelectedZone(zone);
-    setAnalysis(null);
-    setZoneData(null);
-    setSearchQuery("");
-    setShowLeftSidebar(false);
-    
+  const searchGlobal = useCallback(async (q: string) => {
+    if (!q || q.length < 3) return;
+    setIsSearchingGlobal(true);
     try {
-      const res = await fetch(`/api/zones/${zone.id}/data`);
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&countrycodes=in&limit=5`);
       const data = await res.json();
-      setZoneData(data);
+      setExternalResults(data.map((item: any) => ({
+        id: `ext-${item.place_id}`,
+        name: item.display_name.split(',')[0],
+        fullName: item.display_name,
+        lat: parseFloat(item.lat),
+        lng: parseFloat(item.lon),
+        type: item.type || 'Location',
+        isExternal: true
+      })));
     } catch (e) {
-      console.error("Intelligence Link Failure:", e);
+      console.warn("Global Search Interference.");
+    } finally {
+      setIsSearchingGlobal(false);
     }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchQuery.length >= 3) {
+        searchGlobal(searchQuery);
+      } else {
+        setExternalResults([]);
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [searchQuery, searchGlobal]);
+
+  const combinedResults = useMemo(() => {
+    const local = searchQuery.length >= 2 ? fuse.search(searchQuery).map(r => r.item) : [];
+    return [...local, ...externalResults];
+  }, [searchQuery, fuse, externalResults]);
+
+  const handleLocationSelect = async (loc: any) => {
+    if (loc.isExternal) {
+      setSelectedZone({ 
+        id: loc.id, 
+        name: loc.name, 
+        lat: loc.lat, 
+        lng: loc.lng, 
+        state: loc.fullName.split(',').slice(-3).join(','),
+        type: 'Point of Interest'
+      });
+      setZoneData(null);
+      setAnalysis(null);
+    } else {
+      setSelectedZone(loc);
+      setAnalysis(null);
+      try {
+        const res = await fetch(`/api/zones/${loc.id}/data`);
+        const data = await res.json();
+        setZoneData(data);
+      } catch (e) {
+        console.error("Intelligence Link Failure:", e);
+      }
+    }
+    setSearchQuery("");
+    setExternalResults([]);
+    setShowLeftSidebar(false);
   };
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    
-    if (filteredZones.length > 0) {
-      handleZoneSelect(filteredZones[0]);
-    } else if (searchQuery.length >= 2) {
-      toast({
-        title: "Grid Search",
-        description: "No specific forest node matched your query.",
-      });
+    if (e) e.preventDefault();
+    if (combinedResults.length > 0) {
+      handleLocationSelect(combinedResults[0]);
+    } else {
+      toast({ title: "Grid Search", description: "No location matched your query." });
     }
   };
 
-  useEffect(() => {
-    const q = searchParams.get('search');
-    if (q && zones && zones.length > 0) {
-      const results = fuse.search(q);
-      if (results.length > 0) {
-        handleZoneSelect(results[0].item);
-      }
-    }
-  }, [searchParams, zones, fuse]);
-
   const generateAIAlert = async () => {
-    if (!zoneData) return;
+    if (!selectedZone) return;
     setLoadingAnalysis(true);
     try {
-      const result = await rangerFireRiskAnalysis({
+      // Mock analysis for PoIs or real analysis for Zones
+      const payload = zoneData ? {
         name: zoneData.zone.name,
         state: zoneData.zone.state,
         temp: zoneData.weather.temp,
@@ -141,7 +170,13 @@ export default function Dashboard() {
         direction: `${zoneData.weather.wind_direction}°`, 
         hotspots: zoneData.nearby_hotspots,
         month: zoneData.current_month
-      });
+      } : {
+        name: selectedZone.name,
+        state: selectedZone.state || 'Local Area',
+        temp: 32, humidity: 45, wind: 12, direction: 'NW', hotspots: 0, month: 'Current'
+      };
+
+      const result = await rangerFireRiskAnalysis(payload);
       setAnalysis(result);
     } catch (e) {
       toast({ variant: "destructive", title: "AI Error", description: "Interdiction engine timed out." });
@@ -160,12 +195,11 @@ export default function Dashboard() {
             zones={zones} 
             hotspots={hotspots} 
             complaints={complaints} 
-            onZoneSelect={handleZoneSelect}
+            onZoneSelect={handleLocationSelect}
             selectedZoneCenter={selectedZone ? [selectedZone.lat, selectedZone.lng] : null}
           />
         </div>
 
-        {/* Top Tactical HUD Bar - Explicitly interactive */}
         <div className="absolute top-4 left-0 right-0 z-[60] flex justify-center px-4 pointer-events-none">
           <div className="liquid-glass h-12 rounded-full px-4 md:px-6 flex items-center gap-3 md:gap-4 shadow-2xl max-w-xl w-full pointer-events-auto border-primary/20 bg-black/40 backdrop-blur-2xl">
             <div className="flex items-center gap-2 shrink-0">
@@ -180,38 +214,41 @@ export default function Dashboard() {
                 <Input 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search India's Forest Grid..." 
+                  placeholder="Search Forest Grid or Any Location..." 
                   className="bg-transparent border-none rounded-full pl-10 h-8 text-[11px] focus:ring-0 transition-all w-full placeholder:text-white/20 text-white font-medium focus:bg-white/5"
                 />
+                {isSearchingGlobal && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-primary animate-spin" />}
               </div>
               
               <Button 
                 type="submit" 
                 size="sm" 
-                className="h-7 px-3 bg-primary/20 text-primary hover:bg-primary hover:text-white rounded-full text-[9px] font-bold uppercase tracking-widest border border-primary/30 transition-all shrink-0 active:scale-95"
+                className="h-7 px-3 bg-primary/20 text-primary hover:bg-primary hover:text-white rounded-full text-[9px] font-bold uppercase tracking-widest border border-primary/30 transition-all shrink-0"
               >
                 Execute
               </Button>
               
-              {/* Search Results Dropdown - High Z-index and explicit events */}
               {searchQuery.length >= 2 && (
                 <div className="absolute top-full left-0 right-0 mt-3 liquid-glass rounded-2xl overflow-hidden shadow-2xl z-[80] border border-white/10 pointer-events-auto animate-in slide-in-from-top-2">
                   <ScrollArea className="max-h-64">
-                    {filteredZones.length > 0 ? filteredZones.map((z: any) => (
+                    {combinedResults.length > 0 ? combinedResults.map((z: any) => (
                       <div 
                         key={z.id} 
                         className="p-4 hover:bg-white/10 cursor-pointer border-b border-white/5 last:border-0 transition-colors flex flex-col gap-0.5 pointer-events-auto" 
-                        onClick={() => handleZoneSelect(z)}
+                        onClick={() => handleLocationSelect(z)}
                       >
-                        <p className="text-white text-[11px] font-bold uppercase tracking-tight">{z.name}</p>
+                        <div className="flex items-center gap-2">
+                          {z.isExternal ? <Globe className="w-3 h-3 text-primary" /> : <MapPin className="w-3 h-3 text-accent" />}
+                          <p className="text-white text-[11px] font-bold uppercase tracking-tight">{z.name}</p>
+                        </div>
                         <div className="flex items-center justify-between">
-                          <p className="text-[8px] text-white/30 uppercase tracking-[0.2em] font-medium">{z.state}</p>
+                          <p className="text-[8px] text-white/30 uppercase tracking-[0.2em] font-medium line-clamp-1">{z.isExternal ? z.fullName : z.state}</p>
                           <Badge variant="outline" className="text-[6px] py-0 border-white/10 text-white/40">{z.type}</Badge>
                         </div>
                       </div>
                     )) : (
                       <div className="p-6 text-center text-white/20 font-bold uppercase text-[9px] tracking-widest">
-                        {zonesLoading ? "Indexing National Grid..." : "No forest nodes detected"}
+                        {zonesLoading ? "Indexing National Grid..." : "No matches found"}
                       </div>
                     )}
                   </ScrollArea>
@@ -226,18 +263,14 @@ export default function Dashboard() {
             <Button 
               variant="ghost" 
               size="icon" 
-              className="md:hidden h-8 w-8 text-white/40 hover:text-white transition-transform active:scale-90 pointer-events-auto"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowLeftSidebar(!showLeftSidebar);
-              }}
+              className="md:hidden h-8 w-8 text-white/40"
+              onClick={() => setShowLeftSidebar(!showLeftSidebar)}
             >
               {showLeftSidebar ? <X className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
             </Button>
           </div>
         </div>
 
-        {/* Dashboard Sidebars */}
         <aside className={cn(
           "absolute top-24 left-4 bottom-36 w-64 md:w-56 z-40 flex flex-col transition-all duration-500 ease-out pointer-events-none",
           showLeftSidebar ? "translate-x-0" : "-translate-x-[calc(100%+24px)] md:translate-x-0"
@@ -257,9 +290,6 @@ export default function Dashboard() {
                         "bg-white/5 p-4 rounded-2xl border-l-4 transition-all hover:bg-white/10 cursor-pointer border-white/5",
                         c.status === 'resolved' ? 'opacity-40 border-l-green-500' : 'border-l-destructive shadow-lg'
                       )}>
-                        <div className="flex justify-between items-start mb-1.5">
-                          <span className="text-[7px] font-bold uppercase tracking-[0.2em] text-white/30">{c.source}</span>
-                        </div>
                         <h3 className="text-[11px] font-bold text-white line-clamp-1 uppercase tracking-tighter">{c.description}</h3>
                       </div>
                     )) : (
@@ -282,13 +312,9 @@ export default function Dashboard() {
                           "p-4 rounded-2xl border transition-all cursor-pointer",
                           selectedZone?.id === z.id ? 'border-primary/60 bg-primary/10' : 'border-white/5 bg-white/5 hover:bg-white/10'
                         )}
-                        onClick={() => handleZoneSelect(z)}
+                        onClick={() => handleLocationSelect(z)}
                       >
                         <h3 className="text-[11px] font-bold text-white leading-tight uppercase tracking-tight">{z.name}</h3>
-                        <div className="flex justify-between items-center mt-1.5">
-                          <p className="text-[8px] text-white/30 uppercase tracking-widest font-medium">{z.state}</p>
-                          <span className="text-[6px] text-primary/60 font-bold">{z.type}</span>
-                        </div>
                       </div>
                     ))}
                   </div>
@@ -309,52 +335,45 @@ export default function Dashboard() {
               <div className="flex flex-col h-full space-y-5 p-7">
                 <header className="flex items-center justify-between">
                   <div className="space-y-1.5">
-                    <Badge className="bg-primary/20 text-primary border-none text-[8px] px-4 py-1 font-bold tracking-[0.2em] rounded-full uppercase">Tactical Node</Badge>
+                    <Badge className="bg-primary/20 text-primary border-none text-[8px] px-4 py-1 font-bold tracking-[0.2em] rounded-full uppercase">Tactical Link</Badge>
                     <h2 className="text-xl md:text-2xl font-headline font-bold text-white tracking-tighter leading-none uppercase">{selectedZone.name}</h2>
                   </div>
-                  <Button variant="ghost" size="icon" className="text-white/20 hover:text-white h-10 w-10 transition-transform active:scale-75" onClick={() => setSelectedZone(null)}><X className="w-5 h-5" /></Button>
+                  <Button variant="ghost" size="icon" className="text-white/20 hover:text-white" onClick={() => setSelectedZone(null)}><X className="w-5 h-5" /></Button>
                 </header>
 
-                {zoneData ? (
-                  <ScrollArea className="flex-1 -mx-2 px-2">
-                    <div className="space-y-5 pb-6">
+                <ScrollArea className="flex-1 -mx-2 px-2">
+                  <div className="space-y-5 pb-6">
+                    {zoneData && (
                       <div className="grid grid-cols-2 gap-3">
-                        <MetricCard icon={<Wind className="w-4 h-4"/>} label="Surf" value={`${zoneData.weather.temp}°C`} />
+                        <MetricCard icon={<Wind className="w-4 h-4"/>} label="Temp" value={`${zoneData.weather.temp}°C`} />
                         <MetricCard icon={<Droplets className="w-4 h-4"/>} label="Humid" value={`${zoneData.weather.humidity}%`} />
-                        <MetricCard icon={<Wind className="w-4 h-4"/>} label="Wind" value={`${zoneData.weather.wind}`} />
-                        <MetricCard icon={<AlertTriangle className="w-4 h-4"/>} label="Spots" value={zoneData.nearby_hotspots} highlight={zoneData.nearby_hotspots > 0} />
                       </div>
+                    )}
 
-                      <Button 
-                        className="w-full bg-primary h-14 rounded-2xl font-bold shadow-2xl gap-3 text-[11px] uppercase tracking-[0.2em] transition-all hover:scale-[1.02] active:scale-95"
-                        onClick={generateAIAlert}
-                        disabled={loadingAnalysis}
-                      >
-                        {loadingAnalysis ? <Loader2 className="w-5 h-5 animate-spin" /> : <Shield className="w-5 h-5" />}
-                        Risk Interdiction Engine
-                      </Button>
+                    <Button 
+                      className="w-full bg-primary h-14 rounded-2xl font-bold shadow-2xl gap-3 text-[11px] uppercase tracking-[0.2em]"
+                      onClick={generateAIAlert}
+                      disabled={loadingAnalysis}
+                    >
+                      {loadingAnalysis ? <Loader2 className="w-5 h-5 animate-spin" /> : <Shield className="w-5 h-5" />}
+                      Risk Analysis
+                    </Button>
 
-                      {analysis && (
-                        <div className="bg-primary/5 p-5 rounded-[2rem] border border-primary/20 space-y-4 animate-in zoom-in-95 duration-500 shadow-inner">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-primary">Deployment Plan</span>
-                            <Badge className={cn("text-white font-bold py-1 px-4 text-[8px] uppercase rounded-full tracking-widest", analysis.risk_score > 70 ? 'bg-destructive shadow-[0_0_20px_rgba(255,0,0,0.3)]' : 'bg-accent')}>
-                              {analysis.risk_level}
-                            </Badge>
-                          </div>
-                          <p className="text-[12px] text-white/60 leading-relaxed italic font-medium">
-                            {analysis.primary_factors}
-                          </p>
+                    {analysis && (
+                      <div className="bg-primary/5 p-5 rounded-[2rem] border border-primary/20 space-y-4 animate-in zoom-in-95 duration-500 shadow-inner">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-primary">Deployment Plan</span>
+                          <Badge className={cn("text-white font-bold py-1 px-4 text-[8px] uppercase rounded-full tracking-widest", analysis.risk_score > 70 ? 'bg-destructive shadow-[0_0_20px_rgba(255,0,0,0.3)]' : 'bg-accent')}>
+                            {analysis.risk_level}
+                          </Badge>
                         </div>
-                      )}
-                    </div>
-                  </ScrollArea>
-                ) : (
-                  <div className="flex flex-col items-center justify-center flex-1 space-y-5 opacity-30">
-                    <Loader2 className="w-10 h-10 text-primary animate-spin" />
-                    <p className="text-[10px] text-white/50 uppercase tracking-[0.5em] font-bold">Establishing Tactical Link</p>
+                        <p className="text-[12px] text-white/60 leading-relaxed italic font-medium">
+                          {analysis.primary_factors}
+                        </p>
+                      </div>
+                    )}
                   </div>
-                )}
+                </ScrollArea>
               </div>
             ) : (
               <div className="flex items-center gap-4 p-5 h-full bg-black/20">
@@ -374,17 +393,14 @@ export default function Dashboard() {
   );
 }
 
-function MetricCard({ icon, label, value, highlight }: { icon: any, label: string, value: string | number, highlight?: boolean }) {
+function MetricCard({ icon, label, value }: { icon: any, label: string, value: string | number }) {
   return (
-    <div className={cn(
-      "p-4 rounded-2xl border transition-all text-center flex flex-col items-center justify-center",
-      highlight ? 'border-primary/40 bg-primary/10 shadow-[0_0_20px_rgba(255,92,26,0.1)]' : 'bg-white/5 border-white/10'
-    )}>
+    <div className="p-4 rounded-2xl border bg-white/5 border-white/10 text-center flex flex-col items-center justify-center">
       <div className="flex justify-center items-center gap-2 text-white/30 mb-1.5">
         {icon}
         <span className="text-[7px] font-bold uppercase tracking-[0.3em]">{label}</span>
       </div>
-      <span className={cn("text-base font-headline font-bold tracking-tight", highlight ? 'text-primary' : 'text-white')}>{value}</span>
+      <span className="text-base font-headline font-bold tracking-tight text-white">{value}</span>
     </div>
   );
 }
