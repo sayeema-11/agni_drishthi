@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -53,7 +52,7 @@ function LocationMarker() {
   return position === null ? null : (
     <Marker position={position} icon={userIcon}>
       <Popup className="custom-popup">
-        <div className="p-1 font-bold text-blue-400">Your Current Location</div>
+        <div className="p-1 font-bold text-blue-400">Tactical Position LOCKED</div>
       </Popup>
     </Marker>
   );
@@ -86,7 +85,7 @@ function LocateControl() {
 function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, selectedZoneCenter }: any) {
   const map = useMap();
 
-  // CRITICAL: Prevent appendChild error by returning null if map instance is not yet ready
+  // CRITICAL: Prevent appendChild error by returning null until map instance is ready
   if (!map) return null;
 
   return (
@@ -148,7 +147,7 @@ function MapContent({ zones = [], hotspots = [], complaints = [], onZoneSelect, 
         <Marker key={c.id} position={[c.lat, c.lng]} icon={icon}>
           <Popup className="custom-popup">
             <div className="p-2 min-w-[140px]">
-              <span className="text-[9px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">CITIZEN INTEL</span>
+              <span className="text-[9px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">SITREP DETECTED</span>
               <h3 className="font-bold mt-2 text-white text-[11px] uppercase tracking-tighter leading-tight">{c.description}</h3>
             </div>
           </Popup>

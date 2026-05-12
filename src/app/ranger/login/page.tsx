@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -36,7 +35,9 @@ export default function RangerLoginPage() {
       toast({ 
         variant: "destructive", 
         title: "Access Denied", 
-        description: error.message || "Credentials verification failed."
+        description: error.code === 'auth/auth-domain-config-required' 
+          ? "Tactical Grid authentication domain mismatch. Check Firebase settings."
+          : (error.message || "Credentials verification failed.")
       });
     } finally {
       setIsLoggingIn(false);
@@ -67,8 +68,8 @@ export default function RangerLoginPage() {
             <div className="absolute inset-0 border-2 border-primary/20 rounded-full animate-ping" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-3xl md:text-4xl font-headline font-bold text-white tracking-tighter uppercase leading-none">{t('nav.ranger_login')}</h1>
-            <p className="text-white/40 text-[10px] font-bold uppercase tracking-[0.3em]">Authorized Personnel Only</p>
+            <h1 className="text-3xl md:text-4xl font-headline font-bold text-white tracking-tighter uppercase leading-none">Official Portal</h1>
+            <p className="text-white/40 text-[10px] font-bold uppercase tracking-[0.3em]">Agni-Drishti National Security Grid</p>
           </div>
         </div>
 
@@ -83,7 +84,7 @@ export default function RangerLoginPage() {
           <div className="flex items-start gap-4">
             <Lock className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <p className="text-[11px] text-white/50 leading-relaxed font-medium">
-              Access requires authorized forest department credentials. Your session will be monitored within the AGNI-DRISHTI national security grid.
+              Access is restricted to authorized personnel. Your grid signature will be logged for tactical compliance.
             </p>
           </div>
         </div>
@@ -98,13 +99,13 @@ export default function RangerLoginPage() {
           ) : (
             <>
               <Cpu className="w-5 h-5" />
-              Government Portal
+              Authorize Entry
             </>
           )}
         </Button>
 
         <p className="text-[8px] text-white/20 font-bold uppercase tracking-[0.5em] pt-4">
-          Secured by Tactical Auth Link
+          Government Protocol 2.5 Active
         </p>
       </div>
     </div>
