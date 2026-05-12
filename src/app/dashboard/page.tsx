@@ -138,12 +138,11 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Shortened Top HUD bar */}
         <div className="absolute top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
-          <div className="liquid-glass h-10 rounded-full px-4 md:px-5 flex items-center gap-3 md:gap-4 shadow-2xl max-w-xl w-full pointer-events-auto">
-            <div className="flex items-center gap-2 md:gap-3 shrink-0">
-              <span className="flex items-center gap-1.5 text-primary font-bold text-[8px] uppercase tracking-[0.2em]">
-                <span className="w-1 h-1 rounded-full bg-primary animate-pulse" /> {t('grid.scanning')}
+          <div className="liquid-glass h-10 rounded-full px-3 md:px-5 flex items-center gap-2 md:gap-4 shadow-2xl max-w-lg w-full pointer-events-auto">
+            <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+              <span className="flex items-center gap-1 text-primary font-bold text-[8px] uppercase tracking-widest">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> {t('grid.scanning')}
               </span>
             </div>
 
@@ -152,7 +151,7 @@ export default function Dashboard() {
               <Input 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Nodes..." 
+                placeholder="Search..." 
                 className="bg-transparent border-none rounded-full pl-8 h-7 text-[10px] focus:ring-0 transition-all w-full placeholder:text-white/10 text-white font-medium"
               />
               {searchQuery && (
